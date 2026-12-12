@@ -11,17 +11,26 @@ on:
           - windows
           - macos
           - all
+      release_tag:
+        description: "Opsional: tag GitHub Release tujuan upload langsung (mis. v0.1.0-alpha.13)"
+        type: string
+        default: ""
+      existing_run_id:
+        description: "Opsional: ID workflow run Desktop sebelumnya untuk langsung di-upload ke release_tag tanpa build ulang"
+        type: string
+        default: ""
 
 concurrency:
   group: build-desktop-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
+  actions: read
 
 jobs:
   windows:
-    if: ${{ inputs.platform == 'all' || inputs.platform == 'windows' || inputs.platform == '' }}
+    if: ${{ inputs.existing_run_id == '' && (inputs.platform == 'all' || inputs.platform == 'windows' || inputs.platform == '') }}
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -48,6 +57,7 @@ jobs:
           # Quran Lab web key: Windows runs the page at https://tauri.localhost, which the key lists
           # (macOS runs it at tauri://localhost, which a web key cannot list, so it keeps Tilawa).
           VITE_QURANLAB_KEY: ${{ vars.VITE_QURANLAB_KEY }}
+          KAFI_RELEASE_TAG: ${{ inputs.release_tag }}
         run: >-
           npx tauri build
           --bundles nsis,msi
@@ -62,8 +72,20 @@ jobs:
             src-tauri/target/release/bundle/msi/*.msi
           if-no-files-found: error
 
+      - name: Upload Windows installer directly to GitHub Release
+        if: ${{ inputs.release_tag != '' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          EXE=$(find src-tauri/target/release/bundle/nsis -name "*-setup.exe" | head -n 1)
+          ASSET_NAME="kafi-${{ inputs.release_tag }}-windows-x64-setup.exe"
+          ASSET_NAME="${ASSET_NAME/kafi-v/kafi-}"
+          cp "$EXE" "$ASSET_NAME"
+          gh release upload "${{ inputs.release_tag }}" "$ASSET_NAME" --clobber
+
   macos:
-    if: ${{ inputs.platform == 'all' || inputs.platform == 'macos' }}
+    if: ${{ inputs.existing_run_id == '' && (inputs.platform == 'all' || inputs.platform == 'macos') }}
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -88,6 +110,7 @@ jobs:
         shell: bash
         env:
           VITE_SYNC_URL: ${{ vars.VITE_SYNC_URL }}
+          KAFI_RELEASE_TAG: ${{ inputs.release_tag }}
         run: >-
           npx tauri build
           --bundles dmg
@@ -99,3 +122,51 @@ jobs:
           name: kafi-desktop-macos
           path: src-tauri/target/release/bundle/dmg/*.dmg
           if-no-files-found: error
+
+      - name: Upload macOS DMG directly to GitHub Release
+        if: ${{ inputs.release_tag != '' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          DMG=$(find src-tauri/target/release/bundle/dmg -name "*.dmg" | head -n 1)
+          ASSET_NAME="kafi-${{ inputs.release_tag }}-macos-arm64.dmg"
+          ASSET_NAME="${ASSET_NAME/kafi-v/kafi-}"
+          cp "$DMG" "$ASSET_NAME"
+          gh release upload "${{ inputs.release_tag }}" "$ASSET_NAME" --clobber
+
+  attach-existing:
+    if: ${{ inputs.existing_run_id != '' && inputs.release_tag != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download existing desktop artifacts and upload to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p desktop-dl
+          gh run download "${{ inputs.existing_run_id }}" --repo "${{ github.repository }}" -D desktop-dl
+          ASSETS=()
+          DMG=$(find desktop-dl -name "*.dmg" | head -n 1)
+          if [ -n "$DMG" ]; then
+            DMG_ASSET="kafi-${{ inputs.release_tag }}-macos-arm64.dmg"
+            DMG_ASSET="${DMG_ASSET/kafi-v/kafi-}"
+            cp "$DMG" "$DMG_ASSET"
+            ASSETS+=("$DMG_ASSET")
+          fi
+          EXE=$(find desktop-dl -name "*-setup.exe" | head -n 1)
+          if [ -z "$EXE" ]; then
+            EXE=$(find desktop-dl -name "*.exe" | head -n 1)
+          fi
+          if [ -n "$EXE" ]; then
+            EXE_ASSET="kafi-${{ inputs.release_tag }}-windows-x64-setup.exe"
+            EXE_ASSET="${EXE_ASSET/kafi-v/kafi-}"
+            cp "$EXE" "$EXE_ASSET"
+            ASSETS+=("$EXE_ASSET")
+          fi
+          if [ "${#ASSETS[@]}" -eq 0 ]; then
+            echo "No desktop installer artifacts found in run ${{ inputs.existing_run_id }}" >&2
+            exit 1
+          fi
+          ls -lh "${ASSETS[@]}"
+          gh release upload "${{ inputs.release_tag }}" "${ASSETS[@]}" --repo "${{ github.repository }}" --clobber
