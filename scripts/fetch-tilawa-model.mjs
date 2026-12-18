@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Downloads the Tilawa v2 lite ONNX model (23.54 MiB, under Cloudflare Pages' 25 MiB per-file limit)
- * from the official yazinsai/tilawa GitHub Release into public/tilawa/v2/ and verifies its SHA-256.
+ * Downloads the Tilawa v3 lite ONNX model (23.72 MiB, under Cloudflare Pages' 25 MiB per-file limit)
+ * and the Tilawa v5 word-microscope verifier model (2.19 MiB) from the official yazinsai/tilawa
+ * GitHub Release into public/tilawa/v3/ and verifies their SHA-256 checksums.
  *
  *   node scripts/fetch-tilawa-model.mjs [outBase]
  *
@@ -11,53 +12,72 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-const SOURCE_URL =
-  "https://github.com/yazinsai/tilawa/releases/download/models-v2/tilawa-v2-lite-c16-l128-int8-1.onnx";
-const REL_PATH = "models/tilawa-v2-lite-c16-l128-int8/1/model.onnx";
-const EXPECTED_BYTES = 24_684_101;
-const EXPECTED_SHA256 = "46a9eb19dd20174dd7236364202f98d6f35027c6aba9e1c550d4ad69f34557af";
+const MODELS = [
+  {
+    label: "tilawa-v3-lite",
+    sourceUrl:
+      "https://github.com/yazinsai/tilawa/releases/download/models-v3/tilawa-v3-lite-c16-l256-int8-1.onnx",
+    relPath: "models/tilawa-v3-lite-c16-l256-int8/1/model.onnx",
+    expectedBytes: 24_869_045,
+    expectedSha256: "532f6195f75e4801ce4f99797de891debc5dc6bde27d9cfc4d9a8ab87409533a",
+  },
+  {
+    label: "tilawa-v5-word-microscope",
+    sourceUrl:
+      "https://github.com/yazinsai/tilawa/releases/download/models-v3/tilawa-v5-word-microscope-int8-1.onnx",
+    relPath: "models/tilawa-v5-word-microscope-int8/1/model.onnx",
+    expectedBytes: 2_293_351,
+    expectedSha256: "419d9d508b8898e015043e64611961d63cbcee956f963f965b62f63827058013",
+  },
+];
 
-const outBase = process.argv[2] ?? "public/tilawa/v2";
-const dest = path.join(outBase, REL_PATH);
+const outBase = process.argv[2] ?? "public/tilawa/v3";
 
 function sha256Of(buf) {
   return crypto.createHash("sha256").update(buf).digest("hex");
 }
 
-if (fs.existsSync(dest) && fs.statSync(dest).size === EXPECTED_BYTES) {
-  const existingHash = sha256Of(fs.readFileSync(dest));
-  if (existingHash === EXPECTED_SHA256) {
-    console.log(`tilawa-v2-lite already verified at ${dest}`);
-    process.exit(0);
+async function downloadModel(spec) {
+  const dest = path.join(outBase, spec.relPath);
+  if (fs.existsSync(dest) && fs.statSync(dest).size === spec.expectedBytes) {
+    const existingHash = sha256Of(fs.readFileSync(dest));
+    if (existingHash === spec.expectedSha256) {
+      console.log(`${spec.label} already verified at ${dest}`);
+      return;
+    }
   }
+
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+
+  let lastErr;
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    try {
+      const res = await fetch(spec.sourceUrl, { headers: { "User-Agent": "kafi-data-build" } });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} downloading ${spec.sourceUrl}`);
+      }
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length !== spec.expectedBytes) {
+        throw new Error(`Size mismatch for ${spec.label}: got ${buf.length}, expected ${spec.expectedBytes}`);
+      }
+      const hash = sha256Of(buf);
+      if (hash !== spec.expectedSha256) {
+        throw new Error(`SHA-256 mismatch for ${spec.label}: got ${hash}, expected ${spec.expectedSha256}`);
+      }
+      const tmp = `${dest}.tmp-${process.pid}`;
+      fs.writeFileSync(tmp, buf);
+      fs.renameSync(tmp, dest);
+      console.log(`${spec.label} verified (${buf.length} bytes) -> ${dest}`);
+      return;
+    } catch (err) {
+      lastErr = err;
+      await new Promise((r) => setTimeout(r, 800 * attempt));
+    }
+  }
+
+  throw lastErr ?? new Error(`Failed to download ${spec.label}`);
 }
 
-fs.mkdirSync(path.dirname(dest), { recursive: true });
-
-let lastErr;
-for (let attempt = 1; attempt <= 4; attempt++) {
-  try {
-    const res = await fetch(SOURCE_URL, { headers: { "User-Agent": "kafi-data-build" } });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status} downloading ${SOURCE_URL}`);
-    }
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length !== EXPECTED_BYTES) {
-      throw new Error(`Size mismatch: got ${buf.length}, expected ${EXPECTED_BYTES}`);
-    }
-    const hash = sha256Of(buf);
-    if (hash !== EXPECTED_SHA256) {
-      throw new Error(`SHA-256 mismatch: got ${hash}, expected ${EXPECTED_SHA256}`);
-    }
-    const tmp = `${dest}.tmp-${process.pid}`;
-    fs.writeFileSync(tmp, buf);
-    fs.renameSync(tmp, dest);
-    console.log(`tilawa-v2-lite verified (${buf.length} bytes) -> ${dest}`);
-    process.exit(0);
-  } catch (err) {
-    lastErr = err;
-    await new Promise((r) => setTimeout(r, 800 * attempt));
-  }
+for (const spec of MODELS) {
+  await downloadModel(spec);
 }
-
-throw lastErr ?? new Error("Failed to download Tilawa model");

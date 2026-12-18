@@ -3,9 +3,11 @@ import type {
   EngineEvent,
   LoadProgress,
   Microphone,
+  ModelStorage,
+  PronunciationConfig,
+  PronunciationErrorClass,
   ReferenceAssetV3,
   Tilawa,
-  ModelStorage,
   TilawaSession,
 } from "@tilawa/core";
 import type { PreparedMicrophone } from "@tilawa/core/web";
@@ -123,7 +125,7 @@ function translateMicError(err: unknown): Error {
   return new Error("Gagal membuka mikrofon.");
 }
 
-export const DEFAULT_TILAWA_ASSET_BASE = "https://kafi.zudd.in/tilawa/v2/";
+export const DEFAULT_TILAWA_ASSET_BASE = "https://kafi.zudd.in/tilawa/v3/";
 
 export function resolveTilawaAssetBase(
   override: string = import.meta.env?.VITE_TILAWA_ASSET_BASE ?? "",
@@ -143,14 +145,44 @@ export function resolveOrtWasmPaths(
   return isDesktop ? "/ort/" : undefined;
 }
 
-/** Cache keys from the Tilawa 1.0 models (`spliced-clean*`), superseded by the v2 models in @tilawa/core 2.x. */
+/** Cache keys from older Tilawa v1 (`spliced-clean*`) and v2 (`tilawa-v2-*`) models, superseded by v3/v5 in @tilawa/core 2.5+. */
 export function isStaleModelKey(key: string): boolean {
-  return key.startsWith("spliced-clean");
+  return key.startsWith("spliced-clean") || key.startsWith("tilawa-v2-");
+}
+
+function hasCachedMainModel(keys: string[]): boolean {
+  return keys.some((k) => k.startsWith("tilawa-v3-"));
 }
 
 async function purgeStaleModels(storage: ModelStorage): Promise<void> {
   const keys = await storage.keys();
   await Promise.all(keys.filter(isStaleModelKey).map((k) => storage.delete(k)));
+}
+
+const NORMAL_PRONUNCIATION_CLASSES: readonly PronunciationErrorClass[] = [
+  "short_vowel",
+  "long_vowel",
+  "vowel_length",
+  "consonant_h_ha",
+  "consonant_ain_hamza",
+  "consonant_sad_sin",
+  "consonant_dad_dal",
+  "consonant_ta_ta",
+  "consonant_qaf_kaf",
+  "consonant_dhal_zay",
+  "consonant_tha_sin",
+  "consonant_zha_dhal",
+  "consonant_kha_ha",
+  "consonant_shin_sin",
+];
+
+/** Maps Kafi's global strictness setting to Tilawa v5's Pronunciation Mode policy. */
+export function pronunciationForStrictness(
+  strictness: RecitationStrictness = "strict",
+): boolean | PronunciationConfig {
+  if (strictness === "easy") return false;
+  if (strictness === "normal") return { classes: NORMAL_PRONUNCIATION_CLASSES };
+  return true;
 }
 
 export function shouldSkipBackgroundPrefetch(): boolean {
@@ -177,6 +209,7 @@ export function createTilawaController(platform: PlatformAdapter): TilawaControl
   let activeNativeMicStop: (() => Promise<void>) | null = null;
   let pendingPreparedMic: PreparedMicrophone | null = null;
   let stopPromise: Promise<CheckerEvent[]> | null = null;
+  let strictness: RecitationStrictness = "strict";
 
   function releasePendingMic(): void {
     const p = pendingPreparedMic;
@@ -206,7 +239,7 @@ export function createTilawaController(platform: PlatformAdapter): TilawaControl
     if (!initPromise) {
       lastProgress = null;
       initPromise = (async () => {
-        // Reuse an in-flight background prefetch so we never download the 23.5 MiB model twice.
+        // Reuse an in-flight background prefetch so we never download the ~26 MiB models twice.
         if (prefetchPromise) {
           if (signal) {
             await Promise.race([
@@ -238,12 +271,13 @@ export function createTilawaController(platform: PlatformAdapter): TilawaControl
         const storage = platform.createTilawaStorage();
         const instance = await createTilawa({
           assetBase: resolveTilawaAssetBase(),
-          // Use the 23.5 MiB lite model everywhere so every platform loads from Kafi's Cloudflare Pages host.
+          // Use the 23.7 MiB v3 lite model (+ 2.2 MiB v5 verifier) so every platform loads from Kafi's Cloudflare Pages host.
           tier: "lite",
           ...(wasmPaths ? { wasmPaths } : {}),
           providers: ["wasm"],
           storage,
           reference,
+          telemetry: false,
           onProgress: emitProgress,
           signal,
         });
@@ -368,8 +402,8 @@ export function createTilawaController(platform: PlatformAdapter): TilawaControl
       if (tilawa || initPromise) return;
       try {
         const keys = await platform.createTilawaStorage().keys();
-        // Only v2 models count: warming up with just a stale v1 cache would start a silent download.
-        if (!keys.some((k) => !isStaleModelKey(k))) return;
+        // Only v3 models count: warming up with just a stale v1/v2 cache would start a silent download.
+        if (!hasCachedMainModel(keys)) return;
         await ensureTilawa();
       } catch {
         // Background warmup is best-effort; errors surface if the user starts Tasmi'.
@@ -383,15 +417,16 @@ export function createTilawaController(platform: PlatformAdapter): TilawaControl
       const storage = platform.createTilawaStorage();
       try {
         const keys = await storage.keys();
-        if (keys.some((k) => !isStaleModelKey(k))) return;
+        if (hasCachedMainModel(keys)) return;
       } catch {
         return;
       }
       prefetchPromise = (async () => {
         try {
-          const { fetchModel, MODEL_REGISTRY, withBase } = await import("@tilawa/core");
+          const { fetchModel, fetchWordVerifier, MODEL_REGISTRY, withBase } = await import("@tilawa/core");
+          const registry = withBase(MODEL_REGISTRY, resolveTilawaAssetBase());
           await fetchModel({
-            registry: withBase(MODEL_REGISTRY, resolveTilawaAssetBase()),
+            registry,
             tier: "lite",
             storage,
             onProgress(loaded, total) {
@@ -404,6 +439,9 @@ export function createTilawaController(platform: PlatformAdapter): TilawaControl
               });
             },
           });
+          if (registry.verifier) {
+            await fetchWordVerifier({ verifier: registry.verifier, storage }).catch(() => undefined);
+          }
           lastProgress = null;
           void navigator.storage?.persist?.().catch(() => undefined);
           void purgeStaleModels(storage).catch(() => undefined);
@@ -422,14 +460,25 @@ export function createTilawaController(platform: PlatformAdapter): TilawaControl
     },
 
     async startFree(onEvent) {
-      await startSession((engine) => engine.startFreeRecitation(), onEvent);
+      await startSession(
+        (engine) => engine.startFreeRecitation({ pronunciation: pronunciationForStrictness(strictness) }),
+        onEvent,
+      );
     },
 
     async startMemorization(passage, onEvent) {
       await startSession(
-        (engine) => engine.startMemorization(passage, { countSelfCorrections: true }),
+        (engine) =>
+          engine.startMemorization(passage, {
+            countSelfCorrections: true,
+            pronunciation: pronunciationForStrictness(strictness),
+          }),
         onEvent,
       );
+    },
+
+    setStrictness(level) {
+      strictness = level;
     },
 
     prepareMic() {

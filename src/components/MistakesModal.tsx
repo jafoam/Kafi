@@ -123,7 +123,9 @@ export function MistakesModal({
             const label = formatErrorClass(m.errorClass, lang);
             const ayahKey: AyahKey = `${m.surah}:${m.ayah}`;
             const hasMaddCompare =
-              m.errorClass === "heard_madd" && m.expectedCounts && m.expectedCounts.length > 0;
+              (m.errorClass === "heard_madd" || m.errorClass === "madd_natural") &&
+              m.expectedCounts &&
+              m.expectedCounts.length > 0;
 
             return (
               <button

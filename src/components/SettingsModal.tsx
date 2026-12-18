@@ -360,10 +360,10 @@ export function SettingsModal(props: SettingsModalProps) {
 
   const strictnessHint =
     recitationStrictness === "easy"
-      ? tr("Fokus kata & huruf inti (Tilawah, Hafalan, Talaqqi).", "Focuses on core words & letters (Tilawah, Hifz, Talaqqi).")
+      ? tr("Fokus ketepatan kata & hafalan (Tilawah, Hafalan, Talaqqi).", "Focuses on word & memorization accuracy (Tilawah, Hifz, Talaqqi).")
       : recitationStrictness === "normal"
-        ? tr("Kata, huruf, harakat, & panjang-pendek.", "Words, letters, vowels, & vowel length.")
-        : tr("Lengkap: kata, huruf, harakat, mad, qalqalah, & tasydid.", "Full: words, letters, vowels, madd, qalqalah, & shadda.");
+        ? tr("Kata, makhraj, harakat, & panjang-pendek.", "Words, makharij, vowels, & vowel length.")
+        : tr("Lengkap: kata, makhraj, harakat, mad, tasydid, ghunnah, tafkhim, & qalqalah.", "Full: words, makharij, vowels, madd, shadda, ghunna, tafkheem, & qalqalah.");
 
   const syncStatus = syncError ? (
     <span className="settings-row__status settings-row__status--warn">{tr("Perlu cek", "Check sync")}</span>
@@ -396,15 +396,15 @@ export function SettingsModal(props: SettingsModalProps) {
                 value={recitationEngine}
                 options={[
                   { value: "tajweedformer", label: tr("TajweedFormer", "TajweedFormer") },
-                  { value: "tilawa", label: tr("Tilawa (Offline)", "Tilawa (Offline)") },
+                  { value: "tilawa", label: tr("Tilawa v5 (Offline)", "Tilawa v5 (Offline)") },
                 ]}
                 onChange={onChangeRecitationEngine}
               />
               <p className="settings-strictness-hint">
                 {recitationEngine === "tilawa"
                   ? tr(
-                      "100% offline tanpa internet (Tilawa.dev): cek ketepatan kata & hafalan, tanpa tajwid.",
-                      "100% offline (Tilawa.dev): checks word & memorization accuracy, without tajweed.",
+                      "100% offline tanpa internet (Tilawa v5): cek hafalan, makhraj, harakat, mad, tasydid, ghunnah, & qalqalah.",
+                      "100% offline (Tilawa v5): checks memorization, makharij, vowels, madd, shadda, ghunna, & qalqalah.",
                     )
                   : tr(
                       "Quran Lab TajweedFormer: cek hafalan, makhraj, harakat, mad, qalqalah, & tasydid.",
@@ -413,7 +413,7 @@ export function SettingsModal(props: SettingsModalProps) {
               </p>
             </div>
           )}
-          {onChangeRecitationStrictness && recitationEngine === "tajweedformer" && (
+          {onChangeRecitationStrictness && (
             <div className="settings-control-row settings-control-row--stack">
               <span className="settings-row__title">{tr("Ketelitian pengecekan", "Correction strictness")}</span>
               <Segmented
@@ -542,7 +542,7 @@ export function SettingsModal(props: SettingsModalProps) {
           <NavRow
             icon={ICONS.app}
             title={pageTitles.app}
-            sub={tr("Sumber data, Quran Lab, & versi", "Sources, Quran Lab, & version")}
+            sub={tr("Sumber data, Tilawa, & versi", "Sources, Tilawa, & version")}
             status={updateAvailableLabel ? <span className="settings-row__status">{tr("Baru", "New")}</span> : undefined}
             onClick={() => setPage("app")}
           />
@@ -622,7 +622,7 @@ export function SettingsModal(props: SettingsModalProps) {
       <NavRow
         icon={ICONS.about}
         title={tr("Tentang dan sumber", "About and sources")}
-        sub={tr("Lisensi, sumber mushaf, dan Quran Lab", "Licenses, mushaf sources, and Quran Lab")}
+        sub={tr("Lisensi, sumber mushaf, dan Tilawa", "Licenses, mushaf sources, and Tilawa")}
         onClick={openAndClose(onOpenAbout)}
       />
       <a className="settings-row settings-row--ext" href={RELEASES_URL} target="_blank" rel="noopener noreferrer" onClick={onClose}>

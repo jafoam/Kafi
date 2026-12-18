@@ -3,27 +3,44 @@ import type { PlatformAdapter } from "../src/platform/types";
 import {
   createTilawaController,
   DEFAULT_TILAWA_ASSET_BASE,
+  isStaleModelKey,
+  pronunciationForStrictness,
   resolveOrtWasmPaths,
   resolveTilawaAssetBase,
 } from "../src/services/tilawa-controller";
 
 const mockEvents: string[] = [];
+const mockFreePolicies: unknown[] = [];
+const mockMemPolicies: unknown[] = [];
 let releaseNativeStop: (() => void) | null = null;
 let nativeStopCalls = 0;
 let nativeStartCalls = 0;
 let sessionCount = 0;
 
 vi.mock("@tilawa/core", () => ({
-  MODEL_REGISTRY: { schema: 1, tiers: [] },
+  MODEL_REGISTRY: {
+    schema: 1,
+    tiers: [],
+    verifier: {
+      id: "tilawa-v5-word-microscope-int8",
+      version: "1",
+      base: "models/tilawa-v5-word-microscope-int8/1/",
+      file: "model.onnx",
+      bytes: 2293351,
+      sha256: "419d9d508b8898e015043e64611961d63cbcee956f963f965b62f63827058013",
+    },
+  },
   withBase: vi.fn((reg, base) => ({ ...reg, base })),
   fetchModel: vi.fn(async () => ({ tier: { tier: "lite" }, bytes: new Uint8Array(1), fromCache: false })),
+  fetchWordVerifier: vi.fn(async () => ({ bytes: new Uint8Array(1), fromCache: false })),
 }));
 
 vi.mock("@tilawa/core/web", () => ({
   createTilawa: vi.fn(async () => ({
-    startFreeRecitation: () => {
+    startFreeRecitation: (policy?: unknown) => {
       const id = ++sessionCount;
       mockEvents.push(`create-session:${id}`);
+      mockFreePolicies.push(policy);
       return {
         subscribe: () => () => {},
         pushAudio: async () => [],
@@ -32,9 +49,10 @@ vi.mock("@tilawa/core/web", () => ({
         dispose: () => {},
       };
     },
-    startMemorization: () => {
+    startMemorization: (_passage: unknown, policy?: unknown) => {
       const id = ++sessionCount;
       mockEvents.push(`create-session:${id}`);
+      mockMemPolicies.push(policy);
       return {
         subscribe: () => () => {},
         pushAudio: async () => [],
@@ -86,6 +104,8 @@ function createDesktopMockPlatform(): PlatformAdapter {
 describe("tilawa-controller concurrency", () => {
   beforeEach(() => {
     mockEvents.length = 0;
+    mockFreePolicies.length = 0;
+    mockMemPolicies.length = 0;
     releaseNativeStop = null;
     nativeStopCalls = 0;
     nativeStartCalls = 0;
@@ -132,14 +152,15 @@ describe("tilawa-controller concurrency", () => {
     );
   });
 
-  it("defaults Tilawa assetBase to Kafi Cloudflare Pages and honors VITE_TILAWA_ASSET_BASE override", () => {
+  it("defaults Tilawa assetBase to Kafi Cloudflare Pages v3 and honors VITE_TILAWA_ASSET_BASE override", () => {
+    expect(DEFAULT_TILAWA_ASSET_BASE).toBe("https://kafi.zudd.in/tilawa/v3/");
     expect(resolveTilawaAssetBase("")).toBe(DEFAULT_TILAWA_ASSET_BASE);
-    expect(resolveTilawaAssetBase("https://cdn.example.com/tilawa/v2")).toBe(
-      "https://cdn.example.com/tilawa/v2/",
+    expect(resolveTilawaAssetBase("https://cdn.example.com/tilawa/v3")).toBe(
+      "https://cdn.example.com/tilawa/v3/",
     );
   });
 
-  it("forces wasm execution provider, lite tier, and Cloudflare Pages assetBase", async () => {
+  it("forces wasm execution provider, lite tier, telemetry: false, and Cloudflare Pages v3 assetBase", async () => {
     const { createTilawa } = await import("@tilawa/core/web");
     const mockCreate = vi.mocked(createTilawa);
     mockCreate.mockClear();
@@ -151,12 +172,18 @@ describe("tilawa-controller concurrency", () => {
         assetBase: DEFAULT_TILAWA_ASSET_BASE,
         tier: "lite",
         providers: ["wasm"],
+        telemetry: false,
       }),
     );
     controller.dispose();
   });
 
-  it("warmupIfCached skips when storage is empty and warms up when model is cached", async () => {
+  it("treats v1 and v2 model keys as stale and only warms up when v3 model is cached", async () => {
+    expect(isStaleModelKey("spliced-clean@1-int8/model.onnx")).toBe(true);
+    expect(isStaleModelKey("tilawa-v2-lite-c16-l128-int8@1/model.onnx")).toBe(true);
+    expect(isStaleModelKey("tilawa-v3-lite-c16-l256-int8@1/model.onnx")).toBe(false);
+    expect(isStaleModelKey("tilawa-v5-word-microscope-int8@1/model.onnx")).toBe(false);
+
     const { createTilawa } = await import("@tilawa/core/web");
     const mockCreate = vi.mocked(createTilawa);
     mockCreate.mockClear();
@@ -171,7 +198,10 @@ describe("tilawa-controller concurrency", () => {
       get: async () => null,
       put: async () => {},
       delete: async () => {},
-      keys: async () => ["spliced-clean@1-int8/model.onnx"],
+      keys: async () => [
+        "spliced-clean@1-int8/model.onnx",
+        "tilawa-v2-lite-c16-l128-int8@1/model.onnx",
+      ],
     });
     const staleController = createTilawaController(staleOnly);
     await staleController.warmupIfCached();
@@ -183,7 +213,7 @@ describe("tilawa-controller concurrency", () => {
       get: async () => null,
       put: async () => {},
       delete: async () => {},
-      keys: async () => ["tilawa-v2-lite-c16-l128-int8@1/model.onnx"],
+      keys: async () => ["tilawa-v3-lite-c16-l256-int8@1/model.onnx"],
     });
     const cachedController = createTilawaController(cachedPlatform);
     await cachedController.warmupIfCached();
@@ -191,32 +221,55 @@ describe("tilawa-controller concurrency", () => {
     cachedController.dispose();
   });
 
-  it("prefetchModel downloads lite model without booting WASM and skips when already cached", async () => {
-    const { fetchModel } = await import("@tilawa/core");
+  it("prefetchModel downloads lite v3 model and v5 verifier without booting WASM and skips when already cached", async () => {
+    const { fetchModel, fetchWordVerifier } = await import("@tilawa/core");
     const { createTilawa } = await import("@tilawa/core/web");
     const mockFetch = vi.mocked(fetchModel);
+    const mockVerifier = vi.mocked(fetchWordVerifier);
     const mockCreate = vi.mocked(createTilawa);
     mockFetch.mockClear();
+    mockVerifier.mockClear();
     mockCreate.mockClear();
 
     const emptyController = createTilawaController(createDesktopMockPlatform());
     await emptyController.prefetchModel?.();
     expect(mockFetch).toHaveBeenCalledTimes(1);
     expect(mockFetch).toHaveBeenCalledWith(expect.objectContaining({ tier: "lite" }));
+    expect(mockVerifier).toHaveBeenCalledTimes(1);
     expect(mockCreate).not.toHaveBeenCalled();
     emptyController.dispose();
 
     mockFetch.mockClear();
+    mockVerifier.mockClear();
     const cachedPlatform = createDesktopMockPlatform();
     cachedPlatform.createTilawaStorage = () => ({
       get: async () => null,
       put: async () => {},
       delete: async () => {},
-      keys: async () => ["tilawa-v2-lite-c16-l128-int8@1/model.onnx"],
+      keys: async () => ["tilawa-v3-lite-c16-l256-int8@1/model.onnx"],
     });
     const cachedController = createTilawaController(cachedPlatform);
     await cachedController.prefetchModel?.();
     expect(mockFetch).not.toHaveBeenCalled();
+    expect(mockVerifier).not.toHaveBeenCalled();
     cachedController.dispose();
+  });
+
+  it("maps strictness levels to Tilawa v5 Pronunciation Mode policy", async () => {
+    expect(pronunciationForStrictness("easy")).toBe(false);
+    expect(pronunciationForStrictness("strict")).toBe(true);
+    const normal = pronunciationForStrictness("normal");
+    expect(typeof normal).toBe("object");
+    if (typeof normal === "object" && normal.classes) {
+      expect(normal.classes).toContain("short_vowel");
+      expect(normal.classes).toContain("consonant_qaf_kaf");
+      expect(normal.classes).not.toContain("madd_natural");
+    }
+
+    const controller = createTilawaController(createDesktopMockPlatform());
+    controller.setStrictness?.("easy");
+    await controller.startMemorization({ surah: 1, fromAyah: 1, toAyah: 7 }, () => {});
+    expect(mockMemPolicies[0]).toEqual({ countSelfCorrections: true, pronunciation: false });
+    controller.dispose();
   });
 });

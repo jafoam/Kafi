@@ -419,6 +419,26 @@ const TAJWEED_CLASS_TO_CATEGORY: Record<string, TajweedCategoryKey> = {
   heard_vowel: "harakat",
   heard_letter: "huruf",
   heard_word: "huruf",
+  // Tilawa v5 Pronunciation Mode
+  madd_natural: "madd",
+  vowel_length: "madd",
+  qalqalah: "qalqalah",
+  missing_shadda: "shadda",
+  short_vowel: "harakat",
+  long_vowel: "harakat",
+  consonant_h_ha: "huruf",
+  consonant_ain_hamza: "huruf",
+  consonant_sad_sin: "huruf",
+  consonant_dad_dal: "huruf",
+  consonant_ta_ta: "huruf",
+  consonant_qaf_kaf: "huruf",
+  consonant_dhal_zay: "huruf",
+  consonant_tha_sin: "huruf",
+  consonant_zha_dhal: "huruf",
+  consonant_kha_ha: "huruf",
+  consonant_shin_sin: "huruf",
+  tafkheem: "huruf",
+  ghunna: "huruf",
 };
 
 /**

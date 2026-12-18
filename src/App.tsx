@@ -24,7 +24,7 @@ import type {
   ThemeMode,
   UserData,
 } from "./data/types";
-import { getPlatform, isTauriDesktop } from "./platform";
+import { getPlatform } from "./platform";
 import { createQuranSearch, type RefV2Data } from "./services/arabic-search";
 import { createSilenceAnalyzer } from "./services/audio-trim";
 import { backupFileName, buildBackup, mergeBackup, saveBackupFile } from "./services/backup";
@@ -65,7 +65,6 @@ import { createTilawaController } from "./services/tilawa-controller";
 import {
   createEngineSwitch,
   createTajweedController,
-  tajweedFormerAvailable,
 } from "./services/tajweed-controller";
 import {
   parseSyncConfig,
@@ -247,9 +246,9 @@ export function App({
   const platform = useMemo(() => getPlatform(), []);
   const userStore = useMemo(() => createUserStore(platform), [platform]);
   const quranApi = useMemo(() => createQuranApi(platform), [platform]);
-  // Tasmi' of a declared passage can run on Quran Lab's TajweedFormer instead (with a key: the web,
-  // and the Android and Windows apps, whose page origin the key lists).
-  const tajweedAvailable = useMemo(() => tajweedFormerAvailable(isTauriDesktop()), []);
+  // Tilawa v5 handles both memorization and tajweed/pronunciation checks 100% offline.
+  // Keep TajweedFormer hidden so learners have one unified, zero-config recitation engine.
+  const tajweedAvailable = false;
   const tajweedController = useMemo(
     () => (tajweedAvailable ? createTajweedController() : null),
     [tajweedAvailable],
@@ -1411,7 +1410,7 @@ export function App({
         return tajweedController.model.isSaved();
       }
       const keys = await tilawaStorage.keys().catch(() => [] as string[]);
-      return keys.length > 0;
+      return keys.some((k) => k.startsWith("tilawa-v3-"));
     },
     ensureWordLookup,
     onNotice: (_message, kind) =>
@@ -3922,10 +3921,8 @@ export function App({
         error={tasmiError}
         engine={tajweedAvailable ? userData.settings.tilawahEngine : "tilawa"}
         strictness={userData.settings.recitationStrictness}
-        onChangeStrictness={
-          tajweedAvailable
-            ? (recitationStrictness) => persistUser(userStore.updateSettings({ recitationStrictness }))
-            : undefined
+        onChangeStrictness={(recitationStrictness) =>
+          persistUser(userStore.updateSettings({ recitationStrictness }))
         }
         onClose={() => setTilawahSheetOpen(false)}
         onCancelLoad={handleCancelModelLoad}
@@ -3963,10 +3960,8 @@ export function App({
         onChangeHifzBlurLevel={handleChangeHifzBlurLevel}
         engine={tajweedAvailable ? userData.settings.tasmiEngine : "tilawa"}
         strictness={userData.settings.recitationStrictness}
-        onChangeStrictness={
-          tajweedAvailable
-            ? (recitationStrictness) => persistUser(userStore.updateSettings({ recitationStrictness }))
-            : undefined
+        onChangeStrictness={(recitationStrictness) =>
+          persistUser(userStore.updateSettings({ recitationStrictness }))
         }
         onClose={() => closeChildModal(() => setTasmiSheetOpen(false))}
         onCancelLoad={handleCancelModelLoad}

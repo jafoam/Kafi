@@ -690,6 +690,7 @@ export function createEngineSwitch(
       tajweed?.setTajweedChecks?.(checks);
     },
     setStrictness(level) {
+      tilawa.setStrictness?.(level);
       tajweed?.setStrictness?.(level);
     },
     prepareMic(memorization) {

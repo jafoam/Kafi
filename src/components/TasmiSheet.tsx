@@ -882,7 +882,7 @@ export function TasmiSheet({
             </div>
           )}
 
-          {engine === "tajweedformer" && onChangeStrictness && (
+          {onChangeStrictness && (
             <div className="tasmi-sheet__inline">
               <span className="tasmi-sheet__label">{tr("Ketelitian", "Strictness")}</span>
               <div className="app-menu__segmented" role="radiogroup" aria-label={tr("Ketelitian koreksi", "Correction strictness")}>
@@ -924,7 +924,20 @@ export function TasmiSheet({
                       "Cek hafalan otomatis: lengkap + mad, qalqalah, & tasydid.",
                       "Auto Hifz check: full + madd, qalqalah, & shadda.",
                     )
-              : tr("Mengecek ketepatan kata/hafalan.", "Checks word and memorization accuracy.")}
+              : strictness === "easy"
+                ? tr(
+                    "Tilawa v5 offline: cek ketepatan kata & hafalan.",
+                    "Tilawa v5 offline: checks word & memorization accuracy.",
+                  )
+                : strictness === "normal"
+                  ? tr(
+                      "Tilawa v5 offline: cek hafalan, makhraj, harakat, & panjang-pendek.",
+                      "Tilawa v5 offline: checks memorization, makharij, vowels, & vowel length.",
+                    )
+                  : tr(
+                      "Tilawa v5 offline: lengkap + mad, tasydid, ghunnah, tafkhim, & qalqalah.",
+                      "Tilawa v5 offline: full + madd, shadda, ghunna, tafkheem, & qalqalah.",
+                    )}
           </p>
 
           {loadingProgress && (

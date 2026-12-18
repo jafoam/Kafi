@@ -408,7 +408,7 @@ export function AudioDownloadsPanel({
 
   const tfPct =
     tfProgress && tfProgress.total > 0 ? Math.min(100, Math.round((tfProgress.loaded / tfProgress.total) * 100)) : null;
-  const tilawaSaved = (tilawaKeys?.length ?? 0) > 0;
+  const tilawaSaved = tilawaKeys?.some((k) => k.startsWith("tilawa-v3-")) ?? false;
   const tilawaPct =
     tilawaProgress && tilawaProgress.total && tilawaProgress.total > 0
       ? Math.min(100, Math.round((tilawaProgress.loaded / tilawaProgress.total) * 100))
@@ -535,7 +535,7 @@ export function AudioDownloadsPanel({
                 <li className="dl-item">
                   <div className="dl-item__main">
                     <div className="dl-item__name">
-                      <span>{tr("Mesin Tilawa (Offline)", "Tilawa engine (Offline)")}</span>
+                      <span>{tr("Mesin Tilawa v5 (Offline)", "Tilawa v5 engine (Offline)")}</span>
                       {tilawaSaved && !tilawaBusy && (
                         <span className="dl-item__badge">{tr("Tersimpan", "Saved")}</span>
                       )}
@@ -548,10 +548,10 @@ export function AudioDownloadsPanel({
                         : tilawaError
                           ? tilawaError
                           : tilawaSaved
-                            ? tr("Siap menyimak hafalan tanpa internet.", "Ready to check recitation offline.")
+                            ? tr("Siap menyimak hafalan & tajwid tanpa internet.", "Ready to check recitation & tajweed offline.")
                             : tr(
-                                "Model 100% offline dari Tilawa.dev (tanpa tajwid) & pencarian suara, ~23,5 MB.",
-                                "100% offline model from Tilawa.dev (no tajweed) & voice search, ~23.5 MB.",
+                                "Model 100% offline dari Tilawa.dev (hafalan, tajwid, & pencarian suara), ~26 MB.",
+                                "100% offline model from Tilawa.dev (memorization, tajweed, & voice search), ~26 MB.",
                               )}
                     </div>
                     {(tilawaBusy || tilawaSaved) && (

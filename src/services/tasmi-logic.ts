@@ -73,6 +73,26 @@ export const ERROR_CLASS_LABELS: Record<string, string> = {
   heard_madd: "Cek panjang mad",
   heard_qalqalah: "Cek qalqalah",
   heard_shadda: "Cek tasydid",
+  // Tilawa v5 Pronunciation Mode
+  short_vowel: "Cek harakat",
+  long_vowel: "Cek vokal panjang",
+  vowel_length: "Cek panjang-pendek",
+  consonant_h_ha: "Cek huruf ح / هـ",
+  consonant_ain_hamza: "Cek huruf ع / ء",
+  consonant_sad_sin: "Cek huruf ص / س",
+  consonant_dad_dal: "Cek huruf ض / د",
+  consonant_ta_ta: "Cek huruf ط / ت",
+  consonant_qaf_kaf: "Cek huruf ق / ك",
+  consonant_dhal_zay: "Cek huruf ذ / ز",
+  consonant_tha_sin: "Cek huruf ث / س",
+  consonant_zha_dhal: "Cek huruf ظ / ذ",
+  consonant_kha_ha: "Cek huruf خ / ح",
+  consonant_shin_sin: "Cek huruf ش / س",
+  missing_shadda: "Cek tasydid",
+  madd_natural: "Cek panjang mad",
+  tafkheem: "Cek tafkhim / tarqiq",
+  ghunna: "Cek ghunnah",
+  qalqalah: "Cek qalqalah",
 };
 
 export const ERROR_CLASS_LABELS_EN: Record<string, string> = {
@@ -89,22 +109,67 @@ export const ERROR_CLASS_LABELS_EN: Record<string, string> = {
   heard_madd: "Check madd length",
   heard_qalqalah: "Check qalqalah",
   heard_shadda: "Check shadda",
+  // Tilawa v5 Pronunciation Mode
+  short_vowel: "Check short vowel",
+  long_vowel: "Check long vowel",
+  vowel_length: "Check vowel length",
+  consonant_h_ha: "Check ح / هـ",
+  consonant_ain_hamza: "Check ع / ء",
+  consonant_sad_sin: "Check ص / س",
+  consonant_dad_dal: "Check ض / د",
+  consonant_ta_ta: "Check ط / ت",
+  consonant_qaf_kaf: "Check ق / ك",
+  consonant_dhal_zay: "Check ذ / ز",
+  consonant_tha_sin: "Check ث / س",
+  consonant_zha_dhal: "Check ظ / ذ",
+  consonant_kha_ha: "Check خ / ح",
+  consonant_shin_sin: "Check ش / س",
+  missing_shadda: "Check shadda",
+  madd_natural: "Check madd length",
+  tafkheem: "Check tafkheem",
+  ghunna: "Check ghunna",
+  qalqalah: "Check qalqalah",
 };
 
-/** What was heard and what to do next, one or two sentences per TajweedFormer mark. Never a ruling. */
+const CONSONANT_ADVICE = {
+  id: "Ada huruf yang terdengar seperti huruf lain, atau tidak terdengar. Ucapkan tiap huruf dari makhrajnya dengan jelas, lalu ulangi pelan-pelan.",
+  en: "A letter sounded like another letter, or was not heard. Say each letter clearly from its makhraj, then repeat slowly.",
+};
+
+/** What was heard and what to do next, one or two sentences per pronunciation/tajweed mark. Never a ruling. */
 const MISTAKE_ADVICE: Record<string, { id: string; en: string }> = {
   heard_vowel: {
     id: "Harakat di kata ini terdengar lain dari teks. Lihat lagi fathah, kasrah, atau dammahnya, lalu ulangi kata ini.",
     en: "A short vowel in this word sounded different from the text. Check its fatha, kasra or damma, then say the word again.",
   },
+  short_vowel: {
+    id: "Harakat di kata ini terdengar lain dari teks atau terlewat. Lihat lagi fathah, kasrah, atau dammahnya, lalu ulangi kata ini.",
+    en: "A short vowel in this word sounded different or missing. Check its fatha, kasra or damma, then say the word again.",
+  },
+  long_vowel: {
+    id: "Vokal panjang di kata ini terdengar berbeda dari teks. Perhatikan huruf mad-nya lalu ulangi kata ini.",
+    en: "A long vowel in this word sounded different from the text. Check the elongated vowel and say the word again.",
+  },
   heard_length: {
     id: "Ada harakat yang terdengar terlalu panjang atau terlalu pendek. Cek mana yang dibaca pendek dan mana yang dipanjangkan, lalu ulangi kata ini.",
     en: "A vowel sounded too long or too short. Check which vowels are short and which are stretched, then say the word again.",
   },
-  heard_letter: {
-    id: "Ada huruf yang terdengar seperti huruf lain, atau tidak terdengar. Ucapkan tiap huruf dari makhrajnya dengan jelas, lalu ulangi pelan-pelan.",
-    en: "A letter sounded like another letter, or was not heard. Say each letter clearly from its makhraj, then repeat slowly.",
+  vowel_length: {
+    id: "Ada harakat yang terdengar terlalu panjang atau terlalu pendek. Cek mana yang dibaca pendek dan mana yang dipanjangkan, lalu ulangi kata ini.",
+    en: "A vowel sounded too long or too short. Check which vowels are short and which are stretched, then say the word again.",
   },
+  heard_letter: CONSONANT_ADVICE,
+  consonant_h_ha: CONSONANT_ADVICE,
+  consonant_ain_hamza: CONSONANT_ADVICE,
+  consonant_sad_sin: CONSONANT_ADVICE,
+  consonant_dad_dal: CONSONANT_ADVICE,
+  consonant_ta_ta: CONSONANT_ADVICE,
+  consonant_qaf_kaf: CONSONANT_ADVICE,
+  consonant_dhal_zay: CONSONANT_ADVICE,
+  consonant_tha_sin: CONSONANT_ADVICE,
+  consonant_zha_dhal: CONSONANT_ADVICE,
+  consonant_kha_ha: CONSONANT_ADVICE,
+  consonant_shin_sin: CONSONANT_ADVICE,
   heard_word: {
     id: "Kata ini terdengar berbeda dari teks ayat. Baca lagi sambil melihat teksnya, huruf demi huruf.",
     en: "This word sounded different from the ayah's text. Read it again while looking at the text, letter by letter.",
@@ -113,13 +178,33 @@ const MISTAKE_ADVICE: Record<string, { id: string; en: string }> = {
     id: "Panjang mad di kata ini terdengar berbeda dari bacaan di tempat ini. Ulangi dengan panjang yang sesuai.",
     en: "The madd in this word sounded a different length from how it is read here. Say it again at the right length.",
   },
+  madd_natural: {
+    id: "Panjang mad di kata ini terdengar kurang panjang dari bacaan di tempat ini. Ulangi dengan panjang yang sesuai.",
+    en: "The madd in this word sounded shorter than how it is read here. Say it again at the right length.",
+  },
   heard_qalqalah: {
+    id: "Huruf qalqalah yang sukun di kata ini terdengar tanpa pantulan. Pantulkan bunyinya sedikit saat sampai di huruf itu.",
+    en: "A qalqalah letter with sukun in this word was heard without its echo. Let it bounce a little as you reach it.",
+  },
+  qalqalah: {
     id: "Huruf qalqalah yang sukun di kata ini terdengar tanpa pantulan. Pantulkan bunyinya sedikit saat sampai di huruf itu.",
     en: "A qalqalah letter with sukun in this word was heard without its echo. Let it bounce a little as you reach it.",
   },
   heard_shadda: {
     id: "Huruf bersyaddah di kata ini terdengar tidak ditahan. Tahan huruf itu sedikit lebih lama, seperti dua huruf.",
     en: "A doubled letter in this word did not sound held. Hold it a little longer, as if it were two letters.",
+  },
+  missing_shadda: {
+    id: "Huruf bersyaddah di kata ini terdengar tidak ditahan. Tahan huruf itu sedikit lebih lama, seperti dua huruf.",
+    en: "A doubled letter in this word did not sound held. Hold it a little longer, as if it were two letters.",
+  },
+  tafkheem: {
+    id: "Tebal-tipis (tafkhim/tarqiq) huruf di kata ini terdengar berbeda. Perhatikan posisi pangkal lidah lalu ulangi kata ini.",
+    en: "The heavy/light quality (tafkheem/tarqiq) of a letter in this word sounded different. Check its pronunciation and repeat.",
+  },
+  ghunna: {
+    id: "Dengung (ghunnah) di kata ini terdengar kurang jelas atau terlalu singkat. Tahan dengung di rongga hidung sekitar 2 harakat.",
+    en: "The nasalization (ghunna) in this word sounded faint or brief. Hold the nasal resonance for about 2 counts.",
   },
 };
 
@@ -140,7 +225,11 @@ export function formatMistakeAdvice(m: TasmiMistakeRecord, lang: "id" | "en" = "
   const advice = MISTAKE_ADVICE[m.errorClass];
   if (!advice) return null;
   let text = lang === "en" ? advice.en : advice.id;
-  if (m.errorClass === "heard_madd" && m.expectedCounts && m.expectedCounts.length > 0) {
+  if (
+    (m.errorClass === "heard_madd" || m.errorClass === "madd_natural") &&
+    m.expectedCounts &&
+    m.expectedCounts.length > 0
+  ) {
     const expected = formatCounts(m.expectedCounts, lang);
     const heard = typeof m.heardCount === "number" ? formatCounts([m.heardCount], lang) : null;
     text =
@@ -413,14 +502,22 @@ export function recordPeekMistake(state: TasmiLiveState, ayah: AyahKey): TasmiLi
   };
 }
 
-/** The detail a TajweedFormer mark carries beyond the event's own fields. */
+/** The detail a pronunciation/tajweed mark carries beyond the event's own fields. */
 function tajweedDetail(event: object): Partial<TasmiMistakeRecord> {
-  const e = event as Partial<TasmiMistakeRecord>;
+  const e = event as Partial<TasmiMistakeRecord> & {
+    madd?: { held: number; expected: { min: number; max: number }; direction: "short" | "long"; rule: string };
+  };
   const out: Partial<TasmiMistakeRecord> = {};
   if (typeof e.heardCount === "number") out.heardCount = e.heardCount;
   if (Array.isArray(e.expectedCounts)) out.expectedCounts = e.expectedCounts;
   if (typeof e.rule === "string") out.rule = e.rule;
   if (e.unverified === true) out.unverified = true;
+  if (e.madd && typeof e.madd.held === "number" && e.madd.expected) {
+    out.heardCount = Math.round(e.madd.held * 10) / 10;
+    const { min, max } = e.madd.expected;
+    out.expectedCounts = min === max ? [min] : [min, max];
+    if (typeof e.madd.rule === "string") out.rule = e.madd.rule;
+  }
   return out;
 }
 
@@ -520,6 +617,11 @@ export function reduceTilawaEvent(
       const { start, end } = top.span;
       const nextWords = new Set(state.recitedWords);
       const nextRevealed = new Set(state.revealedAyahs);
+      if (event.withdrawn && event.withdrawn.length > 0) {
+        for (const w of event.withdrawn) {
+          nextWords.delete(`${w.surah}:${w.ayah}:${w.word}`);
+        }
+      }
       nextWords.add(`${top.word.surah}:${top.word.ayah}:${top.word.word}`);
       // Fast reading can move the position several words at once; credit the words passed over in the same ayah.
       const prevWord = state.activeWord;

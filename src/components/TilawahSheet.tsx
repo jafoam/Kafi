@@ -269,7 +269,7 @@ export function TilawahSheet({
               </div>
             </div>
           )}
-          {engine === "tajweedformer" && onChangeStrictness && (
+          {onChangeStrictness && (
             <div className="tasmi-sheet__inline">
               <span className="tasmi-sheet__label">{tr("Ketelitian", "Strictness")}</span>
               <div className="app-menu__segmented" role="radiogroup" aria-label={tr("Ketelitian koreksi", "Correction strictness")}>
@@ -311,10 +311,20 @@ export function TilawahSheet({
                       "Cek per-ayat otomatis: lengkap + mad, qalqalah, & tasydid.",
                       "Auto per-ayah check: full + madd, qalqalah, & shadda.",
                     )
-              : tr(
-                  "Mengikuti bacaan dari ayat mana saja tanpa penilaian.",
-                  "Follows your reading from any ayah without checks.",
-                )}
+              : strictness === "easy"
+                ? tr(
+                    "Tilawa v5 offline: mengikuti bacaan & cek ketepatan kata.",
+                    "Tilawa v5 offline: follows your reading & checks word accuracy.",
+                  )
+                : strictness === "normal"
+                  ? tr(
+                      "Tilawa v5 offline: cek kata, makhraj, harakat, & panjang-pendek.",
+                      "Tilawa v5 offline: checks words, makharij, vowels, & vowel length.",
+                    )
+                  : tr(
+                      "Tilawa v5 offline: lengkap + mad, tasydid, ghunnah, tafkhim, & qalqalah.",
+                      "Tilawa v5 offline: full + madd, shadda, ghunna, tafkheem, & qalqalah.",
+                    )}
           </p>
 
           {loadingProgress && (
