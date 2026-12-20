@@ -10359,7 +10359,8 @@ textarea:focus-visible {
 }
 
 .mistakes-card__arabic {
-  font-family: var(--font-arabic);
+  /* Hafs renders U+06DF in Tilawa text (e.g. 5:18) as a detached circle. */
+  font-family: "Amiri", var(--font-arabic);
   font-size: 25px;
   line-height: 1.9;
   text-align: right;
