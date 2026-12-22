@@ -860,14 +860,10 @@ export function App({
     };
   }, []);
 
-  const navigateToPage = useCallback(
-    (page: number) => {
-      const clamped = clampPage(page);
-      setCurrentPage(clamped);
-      persistUser(userStore.setLastPage(clamped));
-    },
-    [userStore, persistUser],
-  );
+  const autoFollowAudioRef = useRef(true);
+  const prevAudioPlayingRef = useRef(false);
+  const currentAudioAyahRef = useRef<AyahKey | null>(null);
+  currentAudioAyahRef.current = audioState.currentAyah;
 
   const getPagesForAyah = useCallback(
     (ayah: AyahKey): number[] => {
@@ -877,6 +873,25 @@ export function App({
       return fallback ? [fallback] : [];
     },
     [ayahPages],
+  );
+
+  const navigateToPage = useCallback(
+    (page: number, options?: { fromAutoFollow?: boolean }) => {
+      const clamped = clampPage(page);
+      if (!options?.fromAutoFollow) {
+        const playingAyah = currentAudioAyahRef.current;
+        if (playingAyah) {
+          const pages = getPagesForAyah(playingAyah);
+          const onPlayingPage =
+            pages.includes(clamped) ||
+            (effectiveSpread && pages.some((p) => Math.abs(p - clamped) <= 1));
+          autoFollowAudioRef.current = onPlayingPage;
+        }
+      }
+      setCurrentPage(clamped);
+      persistUser(userStore.setLastPage(clamped));
+    },
+    [userStore, persistUser, getPagesForAyah, effectiveSpread],
   );
 
   const resolveFollowPage = useCallback(
@@ -955,15 +970,27 @@ export function App({
     [qvpLoader, rightPage, leftPage, getPagesForAyah],
   );
 
-  // Auto-turn mushaf page when active playing ayah or spoken glyph moves outside the visible spread
+  const resolveFollowPageRef = useRef(resolveFollowPage);
+  resolveFollowPageRef.current = resolveFollowPage;
+
+  // Auto-turn mushaf page when active playing ayah or spoken glyph moves outside the visible spread.
+  // Uses resolveFollowPageRef so manual swipes never re-trigger this effect and yank the user back.
   useEffect(() => {
+    const isNowActive = audioState.isPlaying || audioState.isLoading;
+    const justStarted = isNowActive && !prevAudioPlayingRef.current;
+    prevAudioPlayingRef.current = isNowActive;
+
     if (!audioState.currentAyah) {
       lastAutoTurnAyahRef.current = null;
+      autoFollowAudioRef.current = true;
       return;
     }
-    if (!audioState.isPlaying && !audioState.isLoading) return;
+    if (justStarted) {
+      autoFollowAudioRef.current = true;
+    }
+    if (!isNowActive || !autoFollowAudioRef.current) return;
     const wordIdx = playingWordRange ? playingWordRange[0] : null;
-    const targetPage = resolveFollowPage(audioState.currentAyah, wordIdx);
+    const targetPage = resolveFollowPageRef.current(audioState.currentAyah, wordIdx);
     const turnKey = `${audioState.currentAyah}:${targetPage ?? "stay"}`;
     if (targetPage === null) {
       lastAutoTurnAyahRef.current = `${audioState.currentAyah}:stay`;
@@ -971,13 +998,12 @@ export function App({
     }
     if (lastAutoTurnAyahRef.current === turnKey) return;
     lastAutoTurnAyahRef.current = turnKey;
-    navigateToPage(targetPage);
+    navigateToPage(targetPage, { fromAutoFollow: true });
   }, [
     audioState.currentAyah,
     audioState.isPlaying,
     audioState.isLoading,
     playingWordRange,
-    resolveFollowPage,
     navigateToPage,
   ]);
 

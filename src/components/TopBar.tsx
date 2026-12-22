@@ -209,15 +209,15 @@ export function TopBar({
           {pwaInstall?.canShow && (
             <button
               type="button"
-              className="topbar__btn topbar__install"
+              className={`topbar__btn topbar__install ${installGuideOpen ? "topbar__btn--active" : ""}`}
               onClick={() => {
                 setMenuOpen(false);
-                void pwaInstall.prompt().then((result) => {
-                  if (result === "guide") setInstallGuideOpen(true);
-                });
+                setInstallGuideOpen((open) => !open);
               }}
-              aria-label={tr("Instal aplikasi ke layar utama", "Install app to home screen")}
-              title={tr("Instal Kafi ke layar utama agar halaman baca lebih lega", "Install Kafi to home screen for a fuller reading view")}
+              aria-haspopup="dialog"
+              aria-expanded={installGuideOpen}
+              aria-label={tr("Instal Kafi (PWA atau GitHub)", "Install Kafi (PWA or GitHub)")}
+              title={tr("Pilih instal sebagai PWA atau unduh dari GitHub", "Choose to install as PWA or download from GitHub")}
             >
               <svg className="topbar__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M12 3v12m0 0-4-4m4 4 4-4" />
@@ -351,6 +351,14 @@ export function TopBar({
       {installGuideOpen && pwaInstall?.canShow && (
         <InstallGuide
           platform={pwaInstall.platform}
+          canPrompt={pwaInstall.canPrompt}
+          onPromptPwa={async () => {
+            const result = await pwaInstall.prompt();
+            if (result === "prompted") {
+              setInstallGuideOpen(false);
+            }
+            return result;
+          }}
           onClose={() => setInstallGuideOpen(false)}
         />
       )}
@@ -360,13 +368,22 @@ export function TopBar({
 
 function InstallGuide({
   platform,
+  canPrompt,
+  onPromptPwa,
   onClose,
 }: {
   platform: PwaInstall["platform"];
+  canPrompt: boolean;
+  onPromptPwa: () => Promise<"prompted" | "guide">;
   onClose: () => void;
 }) {
   const { tr } = useI18n();
   const [release, setRelease] = useState<LatestReleaseInfo | null>(null);
+  const [showManualSteps, setShowManualSteps] = useState(!canPrompt);
+
+  useEffect(() => {
+    setShowManualSteps(!canPrompt);
+  }, [canPrompt]);
 
   useEffect(() => {
     let live = true;
@@ -410,63 +427,89 @@ function InstallGuide({
       <div className="app-menu install-guide" role="dialog" aria-label={tr("Instal Kafi", "Install Kafi")}>
         <div className="install-guide__head">
           <strong className="install-guide__title">
-            {tr("Instal Kafi ke Layar Utama", "Install Kafi to Home Screen")}
+            {tr("Instal Kafi", "Install Kafi")}
           </strong>
           <p className="install-guide__sub">
             {tr(
-              "Buka layar penuh tanpa bilah browser agar halaman mushaf tampil lebih besar dan lega.",
-              "Open fullscreen without browser bars so mushaf pages have more room.",
+              "Pilih instal sebagai aplikasi web (PWA) atau unduh aplikasi langsung dari GitHub.",
+              "Choose to install as a web app (PWA) or download the native app from GitHub.",
             )}
           </p>
         </div>
 
-        {platform === "ios" ? (
-          <ol className="install-guide__steps">
-            <li>
-              {tr("Ketuk ikon", "Tap the")} <strong>{tr("Bagikan", "Share")}</strong>{" "}
-              <svg className="install-guide__share-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 3v12m0-12 4 4m-4-4-4 4" />
-                <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
-              </svg>{" "}
-              {tr("di bilah bawah Safari.", "icon in Safari's bottom bar.")}
-            </li>
-            <li>
-              {tr("Geser ke bawah lalu pilih", "Scroll down and choose")}{" "}
-              <strong>{tr("Tambahkan ke Layar Utama", "Add to Home Screen")}</strong>.
-            </li>
-            <li>
-              {tr("Ketuk", "Tap")} <strong>{tr("Tambah", "Add")}</strong>{" "}
-              {tr("di pojok kanan atas.", "in the top-right corner.")}
-            </li>
-          </ol>
-        ) : (
-          <ol className="install-guide__steps">
-            <li>
-              {tr("Buka menu browser (ikon", "Open the browser menu (")} <strong>⋮</strong>{" "}
-              {tr("atau", "or")} <strong>⋯</strong>).
-            </li>
-            <li>
-              {tr("Pilih", "Select")} <strong>{tr("Tambahkan ke Layar Utama", "Add to Home Screen")}</strong>{" "}
-              {tr("atau", "or")} <strong>{tr("Instal Aplikasi", "Install App")}</strong>.
-            </li>
-          </ol>
-        )}
+        <div className="install-guide__app-box">
+          <div className="install-guide__app-head">
+            <strong className="install-guide__app-title">
+              {tr("Instal sebagai PWA", "Install as PWA")}
+            </strong>
+            <p className="install-guide__sub">
+              {tr(
+                "Ringan, layar penuh tanpa bilah browser, dan bisa dipakai offline.",
+                "Lightweight, fullscreen without browser bars, and works offline.",
+              )}
+            </p>
+          </div>
+          {canPrompt && !showManualSteps ? (
+            <button
+              type="button"
+              className="install-guide__pwa-btn"
+              onClick={() => {
+                void onPromptPwa().then((res) => {
+                  if (res === "guide") setShowManualSteps(true);
+                });
+              }}
+            >
+              <span>{tr("Instal sebagai PWA", "Install as PWA")}</span>
+              <span aria-hidden="true">+</span>
+            </button>
+          ) : platform === "ios" ? (
+            <ol className="install-guide__steps">
+              <li>
+                {tr("Ketuk ikon", "Tap the")} <strong>{tr("Bagikan", "Share")}</strong>{" "}
+                <svg className="install-guide__share-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 3v12m0-12 4 4m-4-4-4 4" />
+                  <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+                </svg>{" "}
+                {tr("di bilah bawah Safari.", "icon in Safari's bottom bar.")}
+              </li>
+              <li>
+                {tr("Geser ke bawah lalu pilih", "Scroll down and choose")}{" "}
+                <strong>{tr("Tambahkan ke Layar Utama", "Add to Home Screen")}</strong>.
+              </li>
+              <li>
+                {tr("Ketuk", "Tap")} <strong>{tr("Tambah", "Add")}</strong>{" "}
+                {tr("di pojok kanan atas.", "in the top-right corner.")}
+              </li>
+            </ol>
+          ) : (
+            <ol className="install-guide__steps">
+              <li>
+                {tr("Buka menu browser (ikon", "Open the browser menu (")} <strong>⋮</strong>{" "}
+                {tr("atau", "or")} <strong>⋯</strong>).
+              </li>
+              <li>
+                {tr("Pilih", "Select")} <strong>{tr("Tambahkan ke Layar Utama", "Add to Home Screen")}</strong>{" "}
+                {tr("atau", "or")} <strong>{tr("Instal Aplikasi", "Install App")}</strong>.
+              </li>
+            </ol>
+          )}
+        </div>
 
         <div className="install-guide__app-box">
           <div className="install-guide__app-head">
             <strong className="install-guide__app-title">
-              {tr("Atau unduh versi aplikasi", "Or download the native app")}
+              {tr("Unduh dari GitHub", "Download from GitHub")}
               {release?.tag ? ` (${release.tag})` : ""}
             </strong>
             <p className="install-guide__sub">
               {release
                 ? tr(
-                    "Langsung unduh file installer tanpa perlu mencari di GitHub.",
-                    "Download the installer directly without browsing GitHub.",
+                    "Unduh installer Android (.apk) atau Desktop langsung dari rilis GitHub.",
+                    "Download the Android (.apk) or Desktop installer from GitHub Releases.",
                   )
                 : tr(
-                    "Tersedia untuk Android & Desktop. Di halaman rilis, gulir ke bagian Assets lalu pilih file perangkatmu.",
-                    "Available for Android & Desktop. On the releases page, scroll to Assets and pick your installer.",
+                    "Tersedia untuk Android & Desktop. Di halaman rilis GitHub, pilih file perangkatmu di bagian Assets.",
+                    "Available for Android & Desktop. On GitHub Releases, pick your installer under Assets.",
                   )}
             </p>
           </div>

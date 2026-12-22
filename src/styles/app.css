@@ -4062,7 +4062,7 @@ textarea:focus-visible {
   }
 
   .audio-dock-zone {
-    padding: 0 8px max(0px, calc(var(--safe-bottom) - 6px));
+    padding: 0 8px calc(10px + var(--safe-bottom));
   }
 
   .audio-dock {
@@ -5704,6 +5704,27 @@ textarea:focus-visible {
   color: var(--accent);
 }
 
+.install-guide__pwa-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.install-guide__pwa-btn:hover {
+  filter: brightness(1.06);
+}
+
 .install-guide__releases-link {
   align-self: flex-start;
   margin-top: 2px;
@@ -5847,7 +5868,7 @@ textarea:focus-visible {
   }
 
   .recitation-ribbon-zone {
-    padding: 0 8px max(0px, calc(var(--safe-bottom) - 6px));
+    padding: 0 8px calc(10px + var(--safe-bottom));
   }
 
   .recitation-ribbon {
@@ -6452,7 +6473,7 @@ textarea:focus-visible {
   .reader-stage {
     align-items: flex-start;
     padding-top: calc(46px + var(--safe-top));
-    padding-bottom: calc(56px + var(--core-modes-row) + var(--safe-bottom));
+    padding-bottom: calc(68px + var(--core-modes-row) + var(--safe-bottom));
     padding-left: 0;
     padding-right: 0;
   }
@@ -6460,7 +6481,7 @@ textarea:focus-visible {
   /* Focus only hides the bars: the pages stay exactly where they are, in every reading mode. */
   .app-shell--focus .reader-stage {
     padding-top: calc(46px + var(--safe-top));
-    padding-bottom: calc(56px + var(--core-modes-row) + var(--safe-bottom));
+    padding-bottom: calc(68px + var(--core-modes-row) + var(--safe-bottom));
     padding-left: 0;
     padding-right: 0;
   }
@@ -6899,7 +6920,7 @@ textarea:focus-visible {
   .reader-stage:not(.reader-scroll),
   .app-shell--focus .reader-stage:not(.reader-scroll) {
     padding-top: calc(46px + var(--safe-top));
-    padding-bottom: calc(56px + var(--core-modes-row) + var(--safe-bottom));
+    padding-bottom: calc(68px + var(--core-modes-row) + var(--safe-bottom));
   }
 
   .reader-stage:not(.reader-scroll) .mushaf-spread {
@@ -6910,7 +6931,7 @@ textarea:focus-visible {
     aspect-ratio: auto;
     height: clamp(
       calc(100vw * 1020 / 699),
-      calc(var(--reader-vh, 100dvh) - 102px - var(--core-modes-row) - var(--safe-top) - var(--safe-bottom)),
+      calc(var(--reader-vh, 100dvh) - 114px - var(--core-modes-row) - var(--safe-top) - var(--safe-bottom)),
       calc(100vw * 2.04)
     );
   }

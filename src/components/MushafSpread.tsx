@@ -127,10 +127,21 @@ export function MushafSpread({
   }, [spreads, rightPageEntry.page]);
 
   const [visibleIdx, setVisibleIdx] = useState(activeIdx);
+  const activeIdxRef = useRef(activeIdx);
+  activeIdxRef.current = activeIdx;
   const lastCommittedIdxRef = useRef(activeIdx);
   const programmaticScrollRef = useRef(false);
+  const programmaticTimerRef = useRef<number | null>(null);
   const scrollTimerRef = useRef<number | null>(null);
   const prevSpreadModeRef = useRef(isDouble);
+
+  const clearProgrammaticScroll = () => {
+    programmaticScrollRef.current = false;
+    if (programmaticTimerRef.current !== null) {
+      window.clearTimeout(programmaticTimerRef.current);
+      programmaticTimerRef.current = null;
+    }
+  };
 
   // Prefetch adjacent pages for instant turns (including Tajweed letter layers when active)
   useEffect(() => {
@@ -213,6 +224,7 @@ export function MushafSpread({
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 
     const targetLeft = -activeIdx * slotW;
+    clearProgrammaticScroll();
     programmaticScrollRef.current = true;
     if (typeof scroller.scrollTo === "function") {
       scroller.scrollTo({
@@ -223,10 +235,23 @@ export function MushafSpread({
       scroller.scrollLeft = targetLeft;
     }
 
-    window.setTimeout(() => {
+    programmaticTimerRef.current = window.setTimeout(() => {
+      programmaticTimerRef.current = null;
       programmaticScrollRef.current = false;
+      const el = scrollerRef.current;
+      if (el && el.clientWidth > 0) {
+        const physicalIdx = Math.max(
+          0,
+          Math.min(spreads.length - 1, Math.round(Math.abs(el.scrollLeft) / el.clientWidth)),
+        );
+        // If Android interrupted our smooth scroll (e.g. active touch), keep lastCommittedIdxRef
+        // aligned with the physical scroll slot so swiping to activeIdx is never blocked.
+        if (physicalIdx !== activeIdxRef.current) {
+          lastCommittedIdxRef.current = physicalIdx;
+        }
+      }
     }, isNeighbor && !reduced ? 380 : 60);
-  }, [activeIdx, isDouble]);
+  }, [activeIdx, isDouble, spreads.length]);
 
   const handleScroll = () => {
     const scroller = scrollerRef.current;
@@ -254,7 +279,7 @@ export function MushafSpread({
         0,
         Math.min(spreads.length - 1, Math.round(Math.abs(el.scrollLeft) / el.clientWidth)),
       );
-      if (settledIdx === lastCommittedIdxRef.current) return;
+      if (settledIdx === lastCommittedIdxRef.current && settledIdx === activeIdxRef.current) return;
       const prev = lastCommittedIdxRef.current;
       lastCommittedIdxRef.current = settledIdx;
       const slot = spreads[settledIdx];
@@ -270,6 +295,7 @@ export function MushafSpread({
   useEffect(
     () => () => {
       if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current);
+      if (programmaticTimerRef.current !== null) window.clearTimeout(programmaticTimerRef.current);
     },
     [],
   );
@@ -299,6 +325,8 @@ export function MushafSpread({
         ref={scrollerRef}
         className="mushaf-hscroll"
         dir="rtl"
+        onTouchStart={clearProgrammaticScroll}
+        onPointerDown={clearProgrammaticScroll}
         onScroll={handleScroll}
       >
         {spreads.map((slot, idx) => {
