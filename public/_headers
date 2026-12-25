@@ -14,7 +14,7 @@
 /ort/*
   Cache-Control: public, max-age=2592000
 
-# Tilawa v2 lite ONNX model (~23.5 MiB) self-hosted on Cloudflare Pages for web, Android, and desktop.
+# Tilawa v6 lite & verifier ONNX models (~39.4 MB total, each under 25 MiB) self-hosted on Cloudflare Pages.
 /tilawa/*
   Access-Control-Allow-Origin: *
   Cross-Origin-Resource-Policy: cross-origin

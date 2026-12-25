@@ -55,7 +55,7 @@ let cachedSearchPromise: Promise<QuranSearch> | null = null;
 
 function loadQuranSearch(catalog: Catalog): Promise<QuranSearch> {
   if (!cachedSearchPromise) {
-    cachedSearchPromise = import("@tilawa/core/assets/ref-v2.json")
+    cachedSearchPromise = import("@tilawa/core/assets/ref-v6-45.json")
       .then((mod) => {
         const refData = (mod.default ?? mod) as unknown as RefV2Data;
         return createQuranSearch(refData, catalog.surahs);
@@ -216,7 +216,7 @@ export function NavPalette({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
 
-  // Lazily load 4.7MB ref-v2.json only when the user visits the Cari Ayat tab
+  // Lazily load 2.3MB ref-v6-45.json only when the user visits the Cari Ayat tab
   useEffect(() => {
     if (!open || tab !== "search" || searchEngine) return;
     let cancelled = false;

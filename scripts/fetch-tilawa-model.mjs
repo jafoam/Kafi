@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Downloads the Tilawa v3 lite ONNX model (23.72 MiB, under Cloudflare Pages' 25 MiB per-file limit)
- * and the Tilawa v5 word-microscope verifier model (2.19 MiB) from the official yazinsai/tilawa
- * GitHub Release into public/tilawa/v3/ and verifies their SHA-256 checksums.
+ * Downloads the Tilawa v6 Lite ONNX stream model (24.54 MiB, under Cloudflare Pages' 25 MiB per-file limit)
+ * and the mandatory Tilawa v6 local acoustic verifier (13.06 MiB) from the official tilawa.dev/v6 mirror
+ * into public/tilawa/v6/ and verifies their SHA-256 checksums.
  *
  *   node scripts/fetch-tilawa-model.mjs [outBase]
  *
@@ -14,24 +14,24 @@ import path from "node:path";
 
 const MODELS = [
   {
-    label: "tilawa-v3-lite",
+    label: "tilawa-v6-lite",
     sourceUrl:
-      "https://github.com/yazinsai/tilawa/releases/download/models-v3/tilawa-v3-lite-c16-l256-int8-1.onnx",
-    relPath: "models/tilawa-v3-lite-c16-l256-int8/1/model.onnx",
-    expectedBytes: 24_869_045,
-    expectedSha256: "532f6195f75e4801ce4f99797de891debc5dc6bde27d9cfc4d9a8ab87409533a",
+      "https://tilawa.dev/v6/models/tilawa-v6-lite-int8/2/model.onnx",
+    relPath: "models/tilawa-v6-lite-int8/2/model.onnx",
+    expectedBytes: 25_730_001,
+    expectedSha256: "fa3afec750979740f4477cee9837f9fbe07290eea239e11743baddb06f19d8a0",
   },
   {
-    label: "tilawa-v5-word-microscope",
+    label: "tilawa-v6-verifier",
     sourceUrl:
-      "https://github.com/yazinsai/tilawa/releases/download/models-v3/tilawa-v5-word-microscope-int8-1.onnx",
-    relPath: "models/tilawa-v5-word-microscope-int8/1/model.onnx",
-    expectedBytes: 2_293_351,
-    expectedSha256: "419d9d508b8898e015043e64611961d63cbcee956f963f965b62f63827058013",
+      "https://tilawa.dev/v6/models/tilawa-v6-verifier-int8/2/verifier.onnx",
+    relPath: "models/tilawa-v6-verifier-int8/2/verifier.onnx",
+    expectedBytes: 13_692_713,
+    expectedSha256: "292b3eb01361e3d6c43b4ab07f68770026708e74abd0f9b0a91fc95057299a2a",
   },
 ];
 
-const outBase = process.argv[2] ?? "public/tilawa/v3";
+const outBase = process.argv[2] ?? "public/tilawa/v6";
 
 function sha256Of(buf) {
   return crypto.createHash("sha256").update(buf).digest("hex");

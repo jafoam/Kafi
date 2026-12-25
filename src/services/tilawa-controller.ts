@@ -6,7 +6,7 @@ import type {
   ModelStorage,
   PronunciationConfig,
   PronunciationErrorClass,
-  ReferenceAssetV3,
+  ReferenceAssetV6,
   Tilawa,
   TilawaSession,
 } from "@tilawa/core";
@@ -125,7 +125,7 @@ function translateMicError(err: unknown): Error {
   return new Error("Gagal membuka mikrofon.");
 }
 
-export const DEFAULT_TILAWA_ASSET_BASE = "https://kafi.zudd.in/tilawa/v3/";
+export const DEFAULT_TILAWA_ASSET_BASE = "https://kafi.zudd.in/tilawa/v6/";
 
 export function resolveTilawaAssetBase(
   override: string = import.meta.env?.VITE_TILAWA_ASSET_BASE ?? "",
@@ -145,13 +145,22 @@ export function resolveOrtWasmPaths(
   return isDesktop ? "/ort/" : undefined;
 }
 
-/** Cache keys from older Tilawa v1 (`spliced-clean*`) and v2 (`tilawa-v2-*`) models, superseded by v3/v5 in @tilawa/core 2.5+. */
+/** Cache keys from older Tilawa v1–v5 models, superseded by v6 (`tilawa-v6-*`) in @tilawa/core 3.0+. */
 export function isStaleModelKey(key: string): boolean {
-  return key.startsWith("spliced-clean") || key.startsWith("tilawa-v2-");
+  return (
+    key.startsWith("spliced-clean") ||
+    key.startsWith("tilawa-v2-") ||
+    key.startsWith("tilawa-v3-") ||
+    key.startsWith("tilawa-v5-")
+  );
 }
 
-function hasCachedMainModel(keys: string[]): boolean {
-  return keys.some((k) => k.startsWith("tilawa-v3-"));
+/** True when both the Tilawa v6 Lite stream encoder and mandatory v6 local verifier are cached. */
+export function hasCachedTilawaModel(keys: string[]): boolean {
+  return (
+    keys.some((k) => k.startsWith("tilawa-v6-lite-")) &&
+    keys.some((k) => k.startsWith("tilawa-v6-verifier-"))
+  );
 }
 
 async function purgeStaleModels(storage: ModelStorage): Promise<void> {
@@ -174,9 +183,10 @@ const NORMAL_PRONUNCIATION_CLASSES: readonly PronunciationErrorClass[] = [
   "consonant_zha_dhal",
   "consonant_kha_ha",
   "consonant_shin_sin",
+  "consonant_other",
 ];
 
-/** Maps Kafi's global strictness setting to Tilawa v5's Pronunciation Mode policy. */
+/** Maps Kafi's global strictness setting to Tilawa v6's Pronunciation Mode policy. */
 export function pronunciationForStrictness(
   strictness: RecitationStrictness = "strict",
 ): boolean | PronunciationConfig {
@@ -239,7 +249,7 @@ export function createTilawaController(platform: PlatformAdapter): TilawaControl
     if (!initPromise) {
       lastProgress = null;
       initPromise = (async () => {
-        // Reuse an in-flight background prefetch so we never download the ~26 MiB models twice.
+        // Reuse an in-flight background prefetch so we never download the ~39 MB models twice.
         if (prefetchPromise) {
           if (signal) {
             await Promise.race([
@@ -255,9 +265,9 @@ export function createTilawaController(platform: PlatformAdapter): TilawaControl
         }
         const [{ createTilawa }, refMod] = await Promise.all([
           import("@tilawa/core/web"),
-          import("@tilawa/core/assets/ref-v3.json"),
+          import("@tilawa/core/assets/ref-v6-45.json"),
         ]);
-        const reference = (refMod.default ?? refMod) as unknown as ReferenceAssetV3;
+        const reference = (refMod.default ?? refMod) as unknown as ReferenceAssetV6;
         let wasmPaths = resolveOrtWasmPaths(platform.isDesktop);
         if (!platform.isDesktop && !wasmPaths) {
           // Web: use the gzipped same-origin WASM; falls back to the tilawa.dev CDN if unavailable.
@@ -271,7 +281,7 @@ export function createTilawaController(platform: PlatformAdapter): TilawaControl
         const storage = platform.createTilawaStorage();
         const instance = await createTilawa({
           assetBase: resolveTilawaAssetBase(),
-          // Use the 23.7 MiB v3 lite model (+ 2.2 MiB v5 verifier) so every platform loads from Kafi's Cloudflare Pages host.
+          // Use the 24.5 MiB v6 lite stream + 13.1 MiB v6 verifier so every platform loads from Kafi's Cloudflare Pages host.
           tier: "lite",
           ...(wasmPaths ? { wasmPaths } : {}),
           providers: ["wasm"],
@@ -402,8 +412,8 @@ export function createTilawaController(platform: PlatformAdapter): TilawaControl
       if (tilawa || initPromise) return;
       try {
         const keys = await platform.createTilawaStorage().keys();
-        // Only v3 models count: warming up with just a stale v1/v2 cache would start a silent download.
-        if (!hasCachedMainModel(keys)) return;
+        // Only v6 models count: warming up with just a stale v1-v5 cache would start a silent download.
+        if (!hasCachedTilawaModel(keys)) return;
         await ensureTilawa();
       } catch {
         // Background warmup is best-effort; errors surface if the user starts Tasmi'.
@@ -417,31 +427,47 @@ export function createTilawaController(platform: PlatformAdapter): TilawaControl
       const storage = platform.createTilawaStorage();
       try {
         const keys = await storage.keys();
-        if (hasCachedMainModel(keys)) return;
+        if (hasCachedTilawaModel(keys)) return;
       } catch {
         return;
       }
       prefetchPromise = (async () => {
         try {
-          const { fetchModel, fetchWordVerifier, MODEL_REGISTRY, withBase } = await import("@tilawa/core");
+          const { fetchModel, fetchV6Verifier, MODEL_REGISTRY, withBase } = await import("@tilawa/core");
           const registry = withBase(MODEL_REGISTRY, resolveTilawaAssetBase());
+          const liteBytes = registry.tiers.find((t) => t.tier === "lite")?.bytes ?? 0;
+          const verifierBytes = registry.verifier.bytes;
+          const combinedTotal = liteBytes + verifierBytes;
           await fetchModel({
             registry,
             tier: "lite",
             storage,
             onProgress(loaded, total) {
+              const denom = combinedTotal > 0 ? combinedTotal : total;
               emitProgress({
                 stage: "model",
                 loaded,
-                total,
-                fraction: total > 0 ? Math.min(1, loaded / total) : 0,
+                total: denom,
+                fraction: denom > 0 ? Math.min(1, loaded / denom) : 0,
                 fromCache: false,
               });
             },
           });
-          if (registry.verifier) {
-            await fetchWordVerifier({ verifier: registry.verifier, storage }).catch(() => undefined);
-          }
+          await fetchV6Verifier({
+            verifier: registry.verifier,
+            storage,
+            onProgress(loaded, total) {
+              const denom = combinedTotal > 0 ? combinedTotal : total;
+              const sumLoaded = combinedTotal > 0 ? liteBytes + loaded : loaded;
+              emitProgress({
+                stage: "model",
+                loaded: sumLoaded,
+                total: denom,
+                fraction: denom > 0 ? Math.min(1, sumLoaded / denom) : 0,
+                fromCache: false,
+              });
+            },
+          });
           lastProgress = null;
           void navigator.storage?.persist?.().catch(() => undefined);
           void purgeStaleModels(storage).catch(() => undefined);

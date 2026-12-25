@@ -3,6 +3,7 @@ import type { PlatformAdapter } from "../src/platform/types";
 import {
   createTilawaController,
   DEFAULT_TILAWA_ASSET_BASE,
+  hasCachedTilawaModel,
   isStaleModelKey,
   pronunciationForStrictness,
   resolveOrtWasmPaths,
@@ -19,20 +20,29 @@ let sessionCount = 0;
 
 vi.mock("@tilawa/core", () => ({
   MODEL_REGISTRY: {
-    schema: 1,
-    tiers: [],
+    schema: 2,
+    tiers: [
+      {
+        tier: "lite",
+        id: "tilawa-v6-lite-int8",
+        version: "2",
+        base: "models/tilawa-v6-lite-int8/2/",
+        bytes: 25730001,
+        sha256: "fa3afec750979740f4477cee9837f9fbe07290eea239e11743baddb06f19d8a0",
+      },
+    ],
     verifier: {
-      id: "tilawa-v5-word-microscope-int8",
-      version: "1",
-      base: "models/tilawa-v5-word-microscope-int8/1/",
-      file: "model.onnx",
-      bytes: 2293351,
-      sha256: "419d9d508b8898e015043e64611961d63cbcee956f963f965b62f63827058013",
+      id: "tilawa-v6-verifier-int8",
+      version: "2",
+      base: "models/tilawa-v6-verifier-int8/2/",
+      file: "verifier.onnx",
+      bytes: 13692713,
+      sha256: "292b3eb01361e3d6c43b4ab07f68770026708e74abd0f9b0a91fc95057299a2a",
     },
   },
   withBase: vi.fn((reg, base) => ({ ...reg, base })),
   fetchModel: vi.fn(async () => ({ tier: { tier: "lite" }, bytes: new Uint8Array(1), fromCache: false })),
-  fetchWordVerifier: vi.fn(async () => ({ bytes: new Uint8Array(1), fromCache: false })),
+  fetchV6Verifier: vi.fn(async () => ({ verifier: { id: "tilawa-v6-verifier-int8" }, bytes: new Uint8Array(1), fromCache: false })),
 }));
 
 vi.mock("@tilawa/core/web", () => ({
@@ -66,7 +76,7 @@ vi.mock("@tilawa/core/web", () => ({
   })),
 }));
 
-vi.mock("@tilawa/core/assets/ref-v3.json", () => ({
+vi.mock("@tilawa/core/assets/ref-v6-45.json", () => ({
   default: { ayahs: [] },
 }));
 
@@ -152,15 +162,15 @@ describe("tilawa-controller concurrency", () => {
     );
   });
 
-  it("defaults Tilawa assetBase to Kafi Cloudflare Pages v3 and honors VITE_TILAWA_ASSET_BASE override", () => {
-    expect(DEFAULT_TILAWA_ASSET_BASE).toBe("https://kafi.zudd.in/tilawa/v3/");
+  it("defaults Tilawa assetBase to Kafi Cloudflare Pages v6 and honors VITE_TILAWA_ASSET_BASE override", () => {
+    expect(DEFAULT_TILAWA_ASSET_BASE).toBe("https://kafi.zudd.in/tilawa/v6/");
     expect(resolveTilawaAssetBase("")).toBe(DEFAULT_TILAWA_ASSET_BASE);
-    expect(resolveTilawaAssetBase("https://cdn.example.com/tilawa/v3")).toBe(
-      "https://cdn.example.com/tilawa/v3/",
+    expect(resolveTilawaAssetBase("https://cdn.example.com/tilawa/v6")).toBe(
+      "https://cdn.example.com/tilawa/v6/",
     );
   });
 
-  it("forces wasm execution provider, lite tier, telemetry: false, and Cloudflare Pages v3 assetBase", async () => {
+  it("forces wasm execution provider, lite tier, telemetry: false, and Cloudflare Pages v6 assetBase", async () => {
     const { createTilawa } = await import("@tilawa/core/web");
     const mockCreate = vi.mocked(createTilawa);
     mockCreate.mockClear();
@@ -178,11 +188,21 @@ describe("tilawa-controller concurrency", () => {
     controller.dispose();
   });
 
-  it("treats v1 and v2 model keys as stale and only warms up when v3 model is cached", async () => {
+  it("treats v1-v5 model keys as stale and only warms up when both v6 lite and verifier are cached", async () => {
     expect(isStaleModelKey("spliced-clean@1-int8/model.onnx")).toBe(true);
     expect(isStaleModelKey("tilawa-v2-lite-c16-l128-int8@1/model.onnx")).toBe(true);
-    expect(isStaleModelKey("tilawa-v3-lite-c16-l256-int8@1/model.onnx")).toBe(false);
-    expect(isStaleModelKey("tilawa-v5-word-microscope-int8@1/model.onnx")).toBe(false);
+    expect(isStaleModelKey("tilawa-v3-lite-c16-l256-int8@1/model.onnx")).toBe(true);
+    expect(isStaleModelKey("tilawa-v5-word-microscope-int8@1/model.onnx")).toBe(true);
+    expect(isStaleModelKey("tilawa-v6-lite-int8@2/model.onnx")).toBe(false);
+    expect(isStaleModelKey("tilawa-v6-verifier-int8@2/verifier.onnx")).toBe(false);
+
+    expect(hasCachedTilawaModel(["tilawa-v6-lite-int8@2/model.onnx"])).toBe(false);
+    expect(
+      hasCachedTilawaModel([
+        "tilawa-v6-lite-int8@2/model.onnx",
+        "tilawa-v6-verifier-int8@2/verifier.onnx",
+      ]),
+    ).toBe(true);
 
     const { createTilawa } = await import("@tilawa/core/web");
     const mockCreate = vi.mocked(createTilawa);
@@ -201,6 +221,8 @@ describe("tilawa-controller concurrency", () => {
       keys: async () => [
         "spliced-clean@1-int8/model.onnx",
         "tilawa-v2-lite-c16-l128-int8@1/model.onnx",
+        "tilawa-v3-lite-c16-l256-int8@1/model.onnx",
+        "tilawa-v5-word-microscope-int8@1/model.onnx",
       ],
     });
     const staleController = createTilawaController(staleOnly);
@@ -213,7 +235,10 @@ describe("tilawa-controller concurrency", () => {
       get: async () => null,
       put: async () => {},
       delete: async () => {},
-      keys: async () => ["tilawa-v3-lite-c16-l256-int8@1/model.onnx"],
+      keys: async () => [
+        "tilawa-v6-lite-int8@2/model.onnx",
+        "tilawa-v6-verifier-int8@2/verifier.onnx",
+      ],
     });
     const cachedController = createTilawaController(cachedPlatform);
     await cachedController.warmupIfCached();
@@ -221,11 +246,11 @@ describe("tilawa-controller concurrency", () => {
     cachedController.dispose();
   });
 
-  it("prefetchModel downloads lite v3 model and v5 verifier without booting WASM and skips when already cached", async () => {
-    const { fetchModel, fetchWordVerifier } = await import("@tilawa/core");
+  it("prefetchModel downloads lite v6 model and v6 verifier without booting WASM and skips when already cached", async () => {
+    const { fetchModel, fetchV6Verifier } = await import("@tilawa/core");
     const { createTilawa } = await import("@tilawa/core/web");
     const mockFetch = vi.mocked(fetchModel);
-    const mockVerifier = vi.mocked(fetchWordVerifier);
+    const mockVerifier = vi.mocked(fetchV6Verifier);
     const mockCreate = vi.mocked(createTilawa);
     mockFetch.mockClear();
     mockVerifier.mockClear();
@@ -246,7 +271,10 @@ describe("tilawa-controller concurrency", () => {
       get: async () => null,
       put: async () => {},
       delete: async () => {},
-      keys: async () => ["tilawa-v3-lite-c16-l256-int8@1/model.onnx"],
+      keys: async () => [
+        "tilawa-v6-lite-int8@2/model.onnx",
+        "tilawa-v6-verifier-int8@2/verifier.onnx",
+      ],
     });
     const cachedController = createTilawaController(cachedPlatform);
     await cachedController.prefetchModel?.();
@@ -255,7 +283,7 @@ describe("tilawa-controller concurrency", () => {
     cachedController.dispose();
   });
 
-  it("maps strictness levels to Tilawa v5 Pronunciation Mode policy", async () => {
+  it("maps strictness levels to Tilawa v6 Pronunciation Mode policy", async () => {
     expect(pronunciationForStrictness("easy")).toBe(false);
     expect(pronunciationForStrictness("strict")).toBe(true);
     const normal = pronunciationForStrictness("normal");
@@ -263,6 +291,7 @@ describe("tilawa-controller concurrency", () => {
     if (typeof normal === "object" && normal.classes) {
       expect(normal.classes).toContain("short_vowel");
       expect(normal.classes).toContain("consonant_qaf_kaf");
+      expect(normal.classes).toContain("consonant_other");
       expect(normal.classes).not.toContain("madd_natural");
     }
 

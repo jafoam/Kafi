@@ -528,7 +528,7 @@ describe("reduceTilawaEvent read-along word fill", () => {
       v: 1,
       type: "position",
       timeMs: word * 100,
-      referenceVersion: "ref-v3",
+      referenceVersion: "ref-v6-45",
       state: "locked",
       expected: null,
       observed: [
