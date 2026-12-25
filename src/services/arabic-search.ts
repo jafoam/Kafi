@@ -18,10 +18,19 @@ export interface RefV2VerboseAyah {
 
 export type RefV2Ayah = RefV2CompactAyah | RefV2VerboseAyah;
 
-export interface RefV2Data {
+/** Packed Tilawa v6 reference (`ref-v6-45.json`): `dict[i][0]` is the Uthmani word text. */
+export interface RefV6PackedData {
   version?: string;
-  ayahs: RefV2Ayah[];
+  dict: readonly (readonly [string, ...unknown[]])[];
+  packedAyahs: readonly (readonly [number, number, readonly number[], ...unknown[]])[];
 }
+
+export type RefV2Data =
+  | {
+      version?: string;
+      ayahs: RefV2Ayah[];
+    }
+  | RefV6PackedData;
 
 export type SearchHit =
   | {
@@ -97,10 +106,20 @@ export function createQuranSearch(
   });
 
   const wordsByKey = new Map<string, string[]>();
-  const ayahEntries = refData.ayahs.map((entry) => {
-    const surah = "s" in entry ? entry.s : entry.surah;
-    const ayah = "a" in entry ? entry.a : entry.ayah;
-    const words = "w" in entry ? entry.w : entry.words;
+  const rawAyahs: Array<{ surah: number; ayah: number; words: string[] }> =
+    "packedAyahs" in refData
+      ? refData.packedAyahs.map(([surah, ayah, wordIndices]) => ({
+          surah,
+          ayah,
+          words: wordIndices.map((idx) => refData.dict[idx]?.[0] ?? ""),
+        }))
+      : refData.ayahs.map((entry) => ({
+          surah: "s" in entry ? entry.s : entry.surah,
+          ayah: "a" in entry ? entry.a : entry.ayah,
+          words: "w" in entry ? entry.w : entry.words,
+        }));
+
+  const ayahEntries = rawAyahs.map(({ surah, ayah, words }) => {
     const text = words.join(" ");
     wordsByKey.set(`${surah}:${ayah}`, words);
     return {

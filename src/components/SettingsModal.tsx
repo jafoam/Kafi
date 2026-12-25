@@ -396,15 +396,15 @@ export function SettingsModal(props: SettingsModalProps) {
                 value={recitationEngine}
                 options={[
                   { value: "tajweedformer", label: tr("TajweedFormer", "TajweedFormer") },
-                  { value: "tilawa", label: tr("Tilawa v5 (Offline)", "Tilawa v5 (Offline)") },
+                  { value: "tilawa", label: tr("Tilawa v6 (Offline)", "Tilawa v6 (Offline)") },
                 ]}
                 onChange={onChangeRecitationEngine}
               />
               <p className="settings-strictness-hint">
                 {recitationEngine === "tilawa"
                   ? tr(
-                      "100% offline tanpa internet (Tilawa v5): cek hafalan, makhraj, harakat, mad, tasydid, ghunnah, & qalqalah.",
-                      "100% offline (Tilawa v5): checks memorization, makharij, vowels, madd, shadda, ghunna, & qalqalah.",
+                      "100% offline tanpa internet (Tilawa v6): cek hafalan, makhraj, harakat, mad, tasydid, ghunnah, & qalqalah.",
+                      "100% offline (Tilawa v6): checks memorization, makharij, vowels, madd, shadda, ghunna, & qalqalah.",
                     )
                   : tr(
                       "Quran Lab TajweedFormer: cek hafalan, makhraj, harakat, mad, qalqalah, & tasydid.",

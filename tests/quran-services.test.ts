@@ -318,6 +318,25 @@ describe("arabic-search", () => {
     const compactHits = search.search("رب العالمين");
     expect(compactHits[0]).toMatchObject({ surah: 1, ayah: 2 });
 
+    const packedSearch = createQuranSearch(
+      {
+        dict: [["بِسْمِ"], ["ٱللَّهِ"], ["ٱلرَّحْمَـٰنِ"], ["ٱلرَّحِيمِ"]],
+        packedAyahs: [[1, 1, [0, 1, 2, 3]]],
+      },
+      [
+        {
+          number: 1,
+          name: "Al-Fatiha",
+          arabicName: "الفاتحة",
+          ayahs: 7,
+          page: 1,
+          location: "mecca",
+        },
+      ],
+    );
+    expect(packedSearch.getAyahWords(1, 1)).toEqual(["بِسْمِ", "ٱللَّهِ", "ٱلرَّحْمَـٰنِ", "ٱلرَّحِيمِ"]);
+    expect(packedSearch.search("بسم الله")[0]).toMatchObject({ surah: 1, ayah: 1 });
+
     const latinSurahHits = search.search("baqara");
     expect(latinSurahHits[0]).toMatchObject({ type: "surah", surah: 2, page: 2 });
 

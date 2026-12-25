@@ -73,7 +73,7 @@ export const ERROR_CLASS_LABELS: Record<string, string> = {
   heard_madd: "Cek panjang mad",
   heard_qalqalah: "Cek qalqalah",
   heard_shadda: "Cek tasydid",
-  // Tilawa v5 Pronunciation Mode
+  // Tilawa v6 Pronunciation Mode
   short_vowel: "Cek harakat",
   long_vowel: "Cek vokal panjang",
   vowel_length: "Cek panjang-pendek",
@@ -88,6 +88,7 @@ export const ERROR_CLASS_LABELS: Record<string, string> = {
   consonant_zha_dhal: "Cek huruf ظ / ذ",
   consonant_kha_ha: "Cek huruf خ / ح",
   consonant_shin_sin: "Cek huruf ش / س",
+  consonant_other: "Cek makhraj / huruf",
   missing_shadda: "Cek tasydid",
   madd_natural: "Cek panjang mad",
   tafkheem: "Cek tafkhim / tarqiq",
@@ -109,7 +110,7 @@ export const ERROR_CLASS_LABELS_EN: Record<string, string> = {
   heard_madd: "Check madd length",
   heard_qalqalah: "Check qalqalah",
   heard_shadda: "Check shadda",
-  // Tilawa v5 Pronunciation Mode
+  // Tilawa v6 Pronunciation Mode
   short_vowel: "Check short vowel",
   long_vowel: "Check long vowel",
   vowel_length: "Check vowel length",
@@ -124,6 +125,7 @@ export const ERROR_CLASS_LABELS_EN: Record<string, string> = {
   consonant_zha_dhal: "Check ظ / ذ",
   consonant_kha_ha: "Check خ / ح",
   consonant_shin_sin: "Check ش / س",
+  consonant_other: "Check letter / makhraj",
   missing_shadda: "Check shadda",
   madd_natural: "Check madd length",
   tafkheem: "Check tafkheem",
@@ -170,6 +172,7 @@ const MISTAKE_ADVICE: Record<string, { id: string; en: string }> = {
   consonant_zha_dhal: CONSONANT_ADVICE,
   consonant_kha_ha: CONSONANT_ADVICE,
   consonant_shin_sin: CONSONANT_ADVICE,
+  consonant_other: CONSONANT_ADVICE,
   heard_word: {
     id: "Kata ini terdengar berbeda dari teks ayat. Baca lagi sambil melihat teksnya, huruf demi huruf.",
     en: "This word sounded different from the ayah's text. Read it again while looking at the text, letter by letter.",

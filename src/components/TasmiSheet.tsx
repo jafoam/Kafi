@@ -926,17 +926,17 @@ export function TasmiSheet({
                     )
               : strictness === "easy"
                 ? tr(
-                    "Tilawa v5 offline: cek ketepatan kata & hafalan.",
-                    "Tilawa v5 offline: checks word & memorization accuracy.",
+                    "Tilawa v6 offline: cek ketepatan kata & hafalan.",
+                    "Tilawa v6 offline: checks word & memorization accuracy.",
                   )
                 : strictness === "normal"
                   ? tr(
-                      "Tilawa v5 offline: cek hafalan, makhraj, harakat, & panjang-pendek.",
-                      "Tilawa v5 offline: checks memorization, makharij, vowels, & vowel length.",
+                      "Tilawa v6 offline: cek hafalan, makhraj, harakat, & panjang-pendek.",
+                      "Tilawa v6 offline: checks memorization, makharij, vowels, & vowel length.",
                     )
                   : tr(
-                      "Tilawa v5 offline: lengkap + mad, tasydid, ghunnah, tafkhim, & qalqalah.",
-                      "Tilawa v5 offline: full + madd, shadda, ghunna, tafkheem, & qalqalah.",
+                      "Tilawa v6 offline: lengkap + mad, tasydid, ghunnah, tafkhim, & qalqalah.",
+                      "Tilawa v6 offline: full + madd, shadda, ghunna, tafkheem, & qalqalah.",
                     )}
           </p>
 

@@ -419,7 +419,7 @@ const TAJWEED_CLASS_TO_CATEGORY: Record<string, TajweedCategoryKey> = {
   heard_vowel: "harakat",
   heard_letter: "huruf",
   heard_word: "huruf",
-  // Tilawa v5 Pronunciation Mode
+  // Tilawa v6 Pronunciation Mode
   madd_natural: "madd",
   vowel_length: "madd",
   qalqalah: "qalqalah",
@@ -437,6 +437,7 @@ const TAJWEED_CLASS_TO_CATEGORY: Record<string, TajweedCategoryKey> = {
   consonant_zha_dhal: "huruf",
   consonant_kha_ha: "huruf",
   consonant_shin_sin: "huruf",
+  consonant_other: "huruf",
   tafkheem: "huruf",
   ghunna: "huruf",
 };

@@ -61,7 +61,7 @@ import {
   type RandomPool,
   type TasmiLiveState,
 } from "./services/tasmi-logic";
-import { createTilawaController } from "./services/tilawa-controller";
+import { createTilawaController, hasCachedTilawaModel } from "./services/tilawa-controller";
 import {
   createEngineSwitch,
   createTajweedController,
@@ -176,7 +176,7 @@ let cachedWordLookupPromise: Promise<WordLookupFn> | null = null;
 
 function loadWordLookup(): Promise<WordLookupFn> {
   if (!cachedWordLookupPromise) {
-    cachedWordLookupPromise = import("@tilawa/core/assets/ref-v2.json")
+    cachedWordLookupPromise = import("@tilawa/core/assets/ref-v6-45.json")
       .then((mod) => {
         const refData = (mod.default ?? mod) as unknown as RefV2Data;
         const search = createQuranSearch(refData, catalog.surahs);
@@ -246,7 +246,7 @@ export function App({
   const platform = useMemo(() => getPlatform(), []);
   const userStore = useMemo(() => createUserStore(platform), [platform]);
   const quranApi = useMemo(() => createQuranApi(platform), [platform]);
-  // Tilawa v5 handles both memorization and tajweed/pronunciation checks 100% offline.
+  // Tilawa v6 handles both memorization and tajweed/pronunciation checks 100% offline.
   // Keep TajweedFormer hidden so learners have one unified, zero-config recitation engine.
   const tajweedAvailable = false;
   const tajweedController = useMemo(
@@ -1436,7 +1436,7 @@ export function App({
         return tajweedController.model.isSaved();
       }
       const keys = await tilawaStorage.keys().catch(() => [] as string[]);
-      return keys.some((k) => k.startsWith("tilawa-v3-"));
+      return hasCachedTilawaModel(keys);
     },
     ensureWordLookup,
     onNotice: (_message, kind) =>
