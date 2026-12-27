@@ -66,6 +66,11 @@ const SPA5K_TAFSIRS: Record<string, string> = {
   "id-mukhtasar": "indonesian-mokhtasar",
 };
 const SPA5K_BASE = "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir";
+/** Per-surah Indonesian tafsirs served as static JSON (github.com/fawazahmed0/quran-api via jsDelivr). */
+const FAWAZ_TAFSIRS: Record<string, string> = {
+  "id-jalalayn": "ind-jalaladdinalmah",
+};
+const FAWAZ_BASE = "https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions";
 const DOWNLOAD_CONCURRENCY = 3;
 
 const encoder = new TextEncoder();
@@ -241,6 +246,28 @@ export function createQuranApi(
     return { html: ayahs[String(ayah)] ?? "", fromCache: false };
   }
 
+  async function fetchAndCacheFawazTafsir(
+    tafsirId: string,
+    slug: string,
+    surah: number,
+    signal?: AbortSignal,
+  ): Promise<Record<string, string>> {
+    const key = tafsirSurahCacheKey(tafsirId, surah);
+    const data = await fetchJson<{
+      chapter?: Array<{ verse?: number; text?: string }>;
+    }>(`${FAWAZ_BASE}/${slug}/${surah}.json`, signal);
+    const ayahs: Record<string, string> = {};
+    for (const item of data.chapter ?? []) {
+      if (typeof item.verse === "number" && item.verse > 0) {
+        ayahs[String(item.verse)] = formatParagraphsToSafeHtml(item.text ?? "");
+      }
+    }
+    if (Object.keys(ayahs).length > 0) {
+      await platform.cachePut("tafsir", key, encodeJson({ ayahs }));
+    }
+    return ayahs;
+  }
+
   async function getTafsir(
     tafsirId: string,
     surah: number,
@@ -251,6 +278,7 @@ export function createQuranApi(
       return getEquranTafsir(surah, ayah, signal);
     }
     const spaSlug = SPA5K_TAFSIRS[tafsirId];
+    const fawazSlug = FAWAZ_TAFSIRS[tafsirId];
 
     const surahCached = await platform.cacheGet("tafsir", tafsirSurahCacheKey(tafsirId, surah));
     if (surahCached) {
@@ -258,6 +286,11 @@ export function createQuranApi(
       if (parsed && parsed.ayahs) {
         return { html: parsed.ayahs[String(ayah)] ?? "", fromCache: true };
       }
+    }
+
+    if (fawazSlug) {
+      const ayahs = await fetchAndCacheFawazTafsir(tafsirId, fawazSlug, surah, signal);
+      return { html: ayahs[String(ayah)] ?? "", fromCache: false };
     }
 
     const key = safeCacheKey(`${tafsirId}_${surah}_${ayah}`);
@@ -320,6 +353,15 @@ export function createQuranApi(
       const ayahs = await fetchAndCacheEquranTafsir(surah, signal);
       if (Object.keys(ayahs).length === 0) {
         throw new Error(`Empty equran.id tafsir for surah ${surah}`);
+      }
+      return;
+    }
+
+    const fawazSlug = FAWAZ_TAFSIRS[tafsirId];
+    if (fawazSlug) {
+      const ayahs = await fetchAndCacheFawazTafsir(tafsirId, fawazSlug, surah, signal);
+      if (Object.keys(ayahs).length === 0) {
+        throw new Error(`Empty tafsir ${tafsirId} for surah ${surah}`);
       }
       return;
     }

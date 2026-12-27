@@ -67,7 +67,7 @@ export interface TafsirInfo {
   name: string;
   author: string;
   language: string;
-  source: "equran" | "qurancom" | "spa5k";
+  source: "equran" | "qurancom" | "spa5k" | "fawazahmed0";
   resourceId?: number;
 }
 

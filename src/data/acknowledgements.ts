@@ -56,6 +56,11 @@ export const SOURCE_GROUPS: SourceGroup[] = [
         detail: "Tafsir As-Sa'di dan Al-Mukhtashar berbahasa Indonesia.",
         url: "https://github.com/spa5k/tafsir_api",
       },
+      {
+        name: "Quran API (fawazahmed0)",
+        detail: "Tafsir Jalalayn berbahasa Indonesia.",
+        url: "https://github.com/fawazahmed0/quran-api",
+      },
     ],
   },
   {
@@ -183,6 +188,11 @@ export const SOURCE_GROUPS_EN: SourceGroup[] = [
         name: "Tafsir API (spa5k)",
         detail: "Indonesian tafsir As-Sa'di and Al-Mukhtasar.",
         url: "https://github.com/spa5k/tafsir_api",
+      },
+      {
+        name: "Quran API (fawazahmed0)",
+        detail: "Indonesian Tafsir Jalalayn.",
+        url: "https://github.com/fawazahmed0/quran-api",
       },
     ],
   },

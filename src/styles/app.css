@@ -771,9 +771,21 @@ textarea:focus-visible {
 @font-face {
   font-family: "Amiri";
   src: url("../assets/fonts/amiri-regular.woff2") format("woff2");
-  font-weight: 400;
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
+}
+
+/* Amiri Arabic-only fallback for inline Arabic inside Latin UI/tafsir/translation prose,
+   scaled slightly up so harakat and letters match the visual size of Latin sans-serif. */
+@font-face {
+  font-family: "AmiriInline";
+  src: url("../assets/fonts/amiri-regular.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 122%;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
 }
 
 /* Amiri Bold subset to the letters of the 114 surah names, so the banner looks the same on every device
@@ -2465,8 +2477,8 @@ textarea:focus-visible {
 }
 
 .study-drawer__arabic {
-  font-family: var(--font-arabic);
-  font-size: 17px;
+  font-family: "Amiri", var(--font-arabic);
+  font-size: 18px;
   color: var(--text-secondary);
 }
 
@@ -5974,7 +5986,7 @@ textarea:focus-visible {
   border: 1px solid var(--pill-border);
   box-shadow: var(--popover-shadow);
   color: var(--text-primary);
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-sans);
   text-align: center;
   pointer-events: none;
   display: flex;

@@ -117,7 +117,7 @@
     0 18px 46px -10px rgba(24, 32, 44, 0.2);
   --backdrop: rgba(17, 20, 23, 0.34);
 
-  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "AmiriInline", "Amiri", sans-serif;
   --font-arabic: "KFGQPC Uthmanic Hafs", "Amiri", "Scheherazade New", "Geeza Pro", "Traditional Arabic", serif;
   --radius-sm: 8px;
   --radius-md: 12px;
