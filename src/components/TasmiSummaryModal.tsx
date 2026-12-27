@@ -25,6 +25,7 @@ import {
   ERROR_CLASS_LABELS,
   ERROR_CLASS_LABELS_EN,
   formatErrorClass,
+  groupMistakesByWord,
   type DeclaredPassage,
 } from "../services/tasmi-logic";
 import type { NewMurajaahInput } from "../services/user-store";
@@ -462,24 +463,25 @@ export function TasmiSummaryModal({
           <div className="tasmi-summary__empty">{status.emptyNote}</div>
         ) : (
           <div className="tasmi-summary__list">
-            {targetRecord.mistakes.map((m) => {
+            {groupMistakesByWord(targetRecord.mistakes).map((m) => {
               const ayahKey: AyahKey = `${m.surah}:${m.ayah}`;
               const words = getAyahWords(m.surah, m.ayah);
               const surahName = surahByNum.get(m.surah)?.name ?? `Surah ${m.surah}`;
               const targetIdx = typeof m.word === "number" && m.word > 0 ? m.word - 1 : -1;
-              const maxSpan = 7;
+              const maxSpan = 4;
               let start = 0;
               let end = words.length;
               if (words.length > maxSpan && targetIdx >= 0) {
-                start = Math.max(0, targetIdx - 3);
+                start = Math.max(0, targetIdx - 1);
                 end = Math.min(words.length, start + maxSpan);
                 if (end - start < maxSpan) start = Math.max(0, end - maxSpan);
               }
               const slice = words.slice(start, end);
+              const labels = [...new Set(m.errorClasses.map((cls) => formatErrorClass(cls, lang)))];
 
               return (
                 <div
-                  key={m.id}
+                  key={m.key}
                   className="tasmi-summary__mistake tasmi-summary__mistake--compact"
                   role="button"
                   tabIndex={0}
@@ -496,9 +498,11 @@ export function TasmiSummaryModal({
                       <span className="tasmi-summary__mistake-loc">
                         {surahName} {m.ayah}
                       </span>
-                      <span className="tasmi-summary__mistake-badge">
-                        {formatErrorClass(m.errorClass, lang)}
-                      </span>
+                      {labels.map((label) => (
+                        <span key={label} className="tasmi-summary__mistake-badge">
+                          {label}
+                        </span>
+                      ))}
                     </div>
                     <div className="tasmi-summary__mistake-icons" onClick={(e) => e.stopPropagation()}>
                       {m.word && m.word > 0 && (

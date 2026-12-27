@@ -992,3 +992,53 @@ export async function resolvePromptAudio(
     return findCachedOther();
   }
 }
+
+export interface GroupedMistake {
+  key: string;
+  surah: number;
+  ayah: number;
+  word?: number;
+  wordText?: string;
+  errorClasses: string[];
+  heardCount?: number;
+  expectedCounts?: number[];
+  unverified?: boolean;
+}
+
+/**
+ * Groups multiple confirmed notes on the exact same word `(surah, ayah, word)` into one entry
+ * so the UI renders a single card with all applicable reason badges instead of duplicate cards.
+ */
+export function groupMistakesByWord(mistakes: readonly TasmiMistakeRecord[]): GroupedMistake[] {
+  const byKey = new Map<string, GroupedMistake>();
+  const out: GroupedMistake[] = [];
+  for (const m of mistakes) {
+    const key =
+      typeof m.word === "number" && m.word > 0
+        ? `${m.surah}:${m.ayah}:${m.word}`
+        : `id:${m.id}`;
+    let group = byKey.get(key);
+    if (!group) {
+      group = {
+        key,
+        surah: m.surah,
+        ayah: m.ayah,
+        word: m.word,
+        wordText: m.wordText,
+        errorClasses: [],
+      };
+      byKey.set(key, group);
+      out.push(group);
+    }
+    if (!group.errorClasses.includes(m.errorClass)) {
+      group.errorClasses.push(m.errorClass);
+    }
+    if (!group.wordText && m.wordText) group.wordText = m.wordText;
+    if (m.expectedCounts && m.expectedCounts.length > 0 && !group.expectedCounts) {
+      group.expectedCounts = m.expectedCounts;
+      if (typeof m.heardCount === "number") group.heardCount = m.heardCount;
+    }
+    if (m.unverified) group.unverified = true;
+  }
+  return out;
+}

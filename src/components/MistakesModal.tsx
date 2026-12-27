@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import type { AyahKey, SurahInfo, TasmiMistakeRecord } from "../data/types";
 import { useI18n } from "../i18n";
-import { formatErrorClass } from "../services/tasmi-logic";
+import { formatErrorClass, groupMistakesByWord } from "../services/tasmi-logic";
 import { useBackClose } from "../state/useBackClose";
 
 export interface MistakesModalProps {
@@ -106,30 +106,30 @@ export function MistakesModal({
         </div>
 
         <div className="mistakes-sheet__list">
-          {mistakes.map((m) => {
+          {groupMistakesByWord(mistakes).map((m) => {
             const words = getAyahWords(m.surah, m.ayah);
             const targetIdx = typeof m.word === "number" && m.word > 0 ? m.word - 1 : -1;
-            // Show up to 5 words centered around the mistaken word so each card fits on a single line.
-            const maxSpan = 5;
+            // Show up to 4 words centered around the mistaken word so each card stays truly single-line.
+            const maxSpan = 4;
             let start = 0;
             let end = words.length;
             if (words.length > maxSpan && targetIdx >= 0) {
-              start = Math.max(0, targetIdx - 2);
+              start = Math.max(0, targetIdx - 1);
               end = Math.min(words.length, start + maxSpan);
               if (end - start < maxSpan) start = Math.max(0, end - maxSpan);
             }
             const slice = words.slice(start, end);
             const showsEnd = end >= words.length;
-            const label = formatErrorClass(m.errorClass, lang);
+            const labels = [...new Set(m.errorClasses.map((cls) => formatErrorClass(cls, lang)))];
             const ayahKey: AyahKey = `${m.surah}:${m.ayah}`;
             const hasMaddCompare =
-              (m.errorClass === "heard_madd" || m.errorClass === "madd_natural") &&
+              (m.errorClasses.includes("heard_madd") || m.errorClasses.includes("madd_natural")) &&
               m.expectedCounts &&
               m.expectedCounts.length > 0;
 
             return (
               <button
-                key={m.id}
+                key={m.key}
                 type="button"
                 className="mistakes-card"
                 onClick={() => {
@@ -141,7 +141,7 @@ export function MistakesModal({
                   <span className="mistakes-card__ayah">
                     {surahName(m.surah)} {m.ayah}
                   </span>
-                  <span className="mistakes-card__reason">{label}</span>
+                  <span className="mistakes-card__reason">{labels.join(" · ")}</span>
                 </div>
 
                 {slice.length > 0 ? (

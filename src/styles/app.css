@@ -3751,16 +3751,20 @@ textarea:focus-visible {
 }
 
 .tasmi-summary__arabic {
-  font-family: var(--font-arabic);
-  font-size: 23px;
-  line-height: 1.75;
+  /* Use Amiri so U+06DF (e.g. فَأَكْثَرُوا۟) never renders a dotted-circle artifact. */
+  font-family: "Amiri", var(--font-arabic);
+  font-size: 22px;
+  line-height: 1.7;
   color: var(--text-primary);
 }
 
 .tasmi-summary__arabic--compact {
   text-align: center;
-  font-size: 23px;
-  line-height: 1.65;
+  font-size: 21px;
+  line-height: 1.6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tasmi-summary__word--flagged {
@@ -3772,10 +3776,11 @@ textarea:focus-visible {
 
 .tasmi-summary__word--flagged-inline {
   color: #ef4444;
-  font-weight: 600;
+  font-weight: 400;
 }
 
-[data-theme="dark"] .tasmi-summary__word--flagged-inline {
+[data-theme="dark"] .tasmi-summary__word--flagged-inline,
+[data-theme="black"] .tasmi-summary__word--flagged-inline {
   color: #f87171;
 }
 
