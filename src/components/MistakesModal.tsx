@@ -109,12 +109,12 @@ export function MistakesModal({
           {mistakes.map((m) => {
             const words = getAyahWords(m.surah, m.ayah);
             const targetIdx = typeof m.word === "number" && m.word > 0 ? m.word - 1 : -1;
-            // Show up to 9 words centered around the mistaken word so the Arabic line reads cleanly.
-            const maxSpan = 9;
+            // Show up to 5 words centered around the mistaken word so each card fits on a single line.
+            const maxSpan = 5;
             let start = 0;
             let end = words.length;
             if (words.length > maxSpan && targetIdx >= 0) {
-              start = Math.max(0, targetIdx - 4);
+              start = Math.max(0, targetIdx - 2);
               end = Math.min(words.length, start + maxSpan);
               if (end - start < maxSpan) start = Math.max(0, end - maxSpan);
             }

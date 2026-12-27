@@ -10347,12 +10347,12 @@ textarea:focus-visible {
   width: 100%;
   text-align: left;
   border: 1px solid var(--border-subtle);
-  border-radius: 16px;
+  border-radius: 13px;
   background: var(--bg-elevated, rgba(255, 255, 255, 0.04));
-  padding: 14px 16px;
+  padding: 10px 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 4px;
   color: inherit;
   cursor: pointer;
   transition: border-color 140ms ease, background 140ms ease;
@@ -10367,7 +10367,7 @@ textarea:focus-visible {
   align-items: baseline;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: 13px;
+  font-size: 12.5px;
 }
 
 .mistakes-card__ayah {
@@ -10382,16 +10382,19 @@ textarea:focus-visible {
 .mistakes-card__arabic {
   /* Hafs renders U+06DF in Tilawa text (e.g. 5:18) as a detached circle. */
   font-family: "Amiri", var(--font-arabic);
-  font-size: 25px;
-  line-height: 1.9;
+  font-size: 22px;
+  line-height: 1.65;
   text-align: right;
   color: var(--text-primary);
   word-spacing: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .mistakes-card__word--err {
   color: #ef4444;
-  font-weight: 600;
+  font-weight: 400;
 }
 
 [data-theme="dark"] .mistakes-card__word--err,
