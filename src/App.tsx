@@ -4041,6 +4041,7 @@ export function App({
       {tilawahHistoryOpen && (
         <TilawahHistoryModal
           history={userData.tilawahHistory ?? []}
+          tasmiHistory={userData.tasmiHistory.filter((r) => !archivedTasmiIds.has(r.id))}
           surahs={localizedSurahs}
           onClose={() => closeChildModal(() => setTilawahHistoryOpen(false))}
           onContinue={(ayah) => {
@@ -4062,6 +4063,21 @@ export function App({
           onStartTilawah={() => {
             setTilawahHistoryOpen(false);
             handleOpenTilawah();
+          }}
+          onOpenTasmiRecord={(rec) => {
+            void ensureWordLookup();
+            setTilawahHistoryOpen(false);
+            setSummaryModal({
+              open: true,
+              tab: "history",
+              summaryOnly: true,
+              record: rec,
+            });
+          }}
+          onDeleteTasmi={(id) => persistUser(userStore.deleteTasmiHistory(id))}
+          onStartTasmi={() => {
+            setTilawahHistoryOpen(false);
+            handleOpenTasmi(null);
           }}
         />
       )}
