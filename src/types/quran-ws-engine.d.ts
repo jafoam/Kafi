@@ -27,6 +27,7 @@ declare module "@quran.ws/engine" {
   }
 
   export interface QvpLayoutResult {
+    scale: number;
     fitScale: number;
     fitX: number;
     fitY: number;
@@ -67,6 +68,7 @@ declare module "@quran.ws/engine" {
     page: number;
     width: number;
     height: number;
+    lineSpacing: number;
     words: QvpWord[];
     defaultInk: number;
     free(): void;
@@ -74,6 +76,7 @@ declare module "@quran.ws/engine" {
     layout(spec?: Record<string, unknown>): QvpLayoutResult;
     layoutCurrent(): QvpLayoutResult;
     surahHeadersView(): QvpSurahHeaderView[];
+    wordBoundsView(wordIndex: number): { x0: number; y0: number; x1: number; y1: number };
     attachWords(json: Record<string, unknown>): number;
     hasForm(form: string): boolean;
     attachLetters(bytes: Uint8Array): boolean;

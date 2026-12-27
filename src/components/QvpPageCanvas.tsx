@@ -187,6 +187,81 @@ export interface QvpPageCanvasProps {
 }
 
 /** Paints uniform 8px bookmark dots at the start (top-right) of bookmarked ayahs on the page. */
+/**
+ * Standard 15-line Madinah mushaf printed line spacing (pages 3-604 average ~36.1 page units).
+ * Pages 1-2 are printed smaller (~28.5-29.0) inside a wide decorative opening border; scaling
+ * them by `STANDARD_LINE_SPACING / page.lineSpacing` matches glyph size with the rest of the mushaf.
+ */
+const STANDARD_LINE_SPACING = 36.1;
+/** Horizontal margin sum on standard 15-line pages (~6px left + ~8px right out of 345 page units). */
+const STANDARD_HORIZONTAL_MARGIN = 14;
+
+/**
+ * Runs `qvpPage.layout` and computes the `QvpView` transform.
+ * For opening pages (1-2), uniformly zooms and centers the ink block so Arabic font size
+ * matches pages 3-604 across all viewport aspect ratios without clipping.
+ */
+function computePageView(
+  qvpPage: QvpPage,
+  size: { w: number; h: number },
+): QvpView {
+  const layout = qvpPage.layout({
+    viewportW: size.w,
+    viewportH: size.h,
+    padTop: 2,
+    padBottom: 2,
+    padLeft: 1,
+    padRight: 1,
+    fillHeight: size.h / size.w > 1.5,
+    surahFrames: false,
+  });
+
+  let view: QvpView = {
+    scale: layout.fitScale,
+    offsetX: layout.fitX,
+    offsetY: layout.fitY,
+  };
+
+  if (qvpPage.page <= 2 && qvpPage.lineSpacing > 0) {
+    const targetZoom = STANDARD_LINE_SPACING / qvpPage.lineSpacing;
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const sh of qvpPage.surahHeadersView()) {
+      if (sh.x0 < minX) minX = sh.x0;
+      if (sh.y0 < minY) minY = sh.y0;
+      if (sh.x1 > maxX) maxX = sh.x1;
+      if (sh.y1 > maxY) maxY = sh.y1;
+    }
+    for (const w of qvpPage.words) {
+      const wb = qvpPage.wordBoundsView(w.index);
+      if (wb.x0 < minX) minX = wb.x0;
+      if (wb.y0 < minY) minY = wb.y0;
+      if (wb.x1 > maxX) maxX = wb.x1;
+      if (wb.y1 > maxY) maxY = wb.y1;
+    }
+    if (Number.isFinite(minX) && maxX > minX && maxY > minY) {
+      const inkW = maxX - minX;
+      const inkH = maxY - minY;
+      const maxSafeScale = Math.min(
+        Math.max(0.1, (size.w - 16) / inkW),
+        Math.max(0.1, (size.h - 16) / inkH),
+      );
+      const zoomedScale = Math.min(layout.fitScale * targetZoom, maxSafeScale);
+      if (zoomedScale > layout.fitScale) {
+        view = {
+          scale: zoomedScale,
+          offsetX: size.w / 2 - ((minX + maxX) / 2) * zoomedScale,
+          offsetY: size.h / 2 - ((minY + maxY) / 2) * zoomedScale,
+        };
+      }
+    }
+  }
+
+  return view;
+}
+
 function paintBookmarkDots(
   ctx: CanvasRenderingContext2D,
   page: QvpPage,
@@ -210,8 +285,9 @@ function paintBookmarkDots(
     if (indices.length === 0) continue;
     const firstWord = page.words[indices[0]];
     if (!firstWord || firstWord.word !== 1) continue;
-    const cx = (view.offsetX + firstWord.x1 * view.scale) * dpr;
-    const cy = (view.offsetY + firstWord.y0 * view.scale) * dpr + r * 0.5;
+    const wb = page.wordBoundsView(indices[0]);
+    const cx = (view.offsetX + wb.x1 * view.scale) * dpr;
+    const cy = (view.offsetY + wb.y0 * view.scale) * dpr + r * 0.5;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fill();
@@ -251,8 +327,24 @@ function paintSurahHeaderFrames(
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
+  const layout = page.page <= 2 ? page.layoutCurrent() : null;
+
   for (const h of headers) {
-    const w = h.x1 - h.x0;
+    let x0 = h.x0;
+    let x1 = h.x1;
+    if (page.page <= 2 && layout && view.scale > 0) {
+      // Match the exact visual width of surah banners on pages 3-604 while keeping
+      // the calligraphic surah title centered inside the ornamental frame.
+      const standardBannerCssW =
+        (page.width - STANDARD_HORIZONTAL_MARGIN) * layout.scale * layout.fitScale;
+      const targetLayoutW = standardBannerCssW / view.scale;
+      const cx = (x0 + x1) / 2;
+      if (targetLayoutW > x1 - x0) {
+        x0 = cx - targetLayoutW / 2;
+        x1 = cx + targetLayoutW / 2;
+      }
+    }
+    const w = x1 - x0;
     const ht = (h.y1 - h.y0) * 0.94;
     const y = (h.titleY0 + h.titleY1) / 2 - ht / 2;
     if (w <= 0 || ht <= 0) continue;
@@ -274,7 +366,7 @@ function paintSurahHeaderFrames(
           dpr * view.offsetX,
           dpr * view.offsetY,
         );
-        ctx.translate(h.x0, y);
+        ctx.translate(x0, y);
         ctx.scale(sx, sy);
         ctx.transform(a, b, c, d, e, f);
         ctx.scale(QALUN_HEADER_SCALE, QALUN_HEADER_SCALE);
@@ -678,21 +770,7 @@ export function QvpPageCanvas({
           ctx.clearRect(0, 0, targetW, targetH);
           ctx.drawImage(cached, 0, 0);
           // Ensure layout & viewRef are current for hitTestView and word tooltip placement.
-          const layout = qvpPage.layout({
-            viewportW: size.w,
-            viewportH: size.h,
-            padTop: 2,
-            padBottom: 2,
-            padLeft: 1,
-            padRight: 1,
-            fillHeight: size.h / size.w > 1.5,
-            surahFrames: false,
-          });
-          viewRef.current = {
-            scale: layout.fitScale,
-            offsetX: layout.fitX,
-            offsetY: layout.fitY,
-          };
+          viewRef.current = computePageView(qvpPage, size);
           return;
         }
       }
@@ -808,16 +886,7 @@ export function QvpPageCanvas({
         }
       }
 
-      const layout = qvpPage.layout({
-        viewportW: size.w,
-        viewportH: size.h,
-        padTop: 2,
-        padBottom: 2,
-        padLeft: 1,
-        padRight: 1,
-        fillHeight: size.h / size.w > 1.5,
-        surahFrames: false,
-      });
+      const view = computePageView(qvpPage, size);
 
       let blurBoxes: Array<{ x0: number; y0: number; x1: number; y1: number }> = [];
       if (maskedIndices.length > 0) {
@@ -825,11 +894,6 @@ export function QvpPageCanvas({
         qvpPage.unmask();
       }
 
-      const view: QvpView = {
-        scale: layout.fitScale,
-        offsetX: layout.fitX,
-        offsetY: layout.fitY,
-      };
       viewRef.current = view;
       // Only invalidate the cached base ink bitmap when geometry/theme/actual Tajweed state changes,
       // keeping word highlights and page turns instant (60fps).
@@ -887,22 +951,25 @@ export function QvpPageCanvas({
     const rect = canvas.getBoundingClientRect();
     const x = clientX - rect.left;
     const y = clientY - rect.top;
-    const hit = qvpPage.hitTestView(x, y);
+    const view = viewRef.current;
+    const layoutX = view && view.scale > 0 ? (x - view.offsetX) / view.scale : x;
+    const layoutY = view && view.scale > 0 ? (y - view.offsetY) / view.scale : y;
+    const hit = qvpPage.hitTestView(layoutX, layoutY);
     if (!hit || !hit.ayahKey) return null;
     const ayahKey = hit.ayahKey as AyahKey;
     const qvpWord = typeof hit.word === "number" ? qvpPage.words[hit.word] : undefined;
-    const view = viewRef.current;
+    const wb = typeof hit.word === "number" ? qvpPage.wordBoundsView(hit.word) : null;
     const anchorRect = new DOMRect(clientX - 12, clientY - 12, 24, 24);
     // Use word horizontal bounds from the engine, and anchor vertically to clientY so
     // `fillHeight: true` per-line vertical reflow on tall phones never shifts the tooltip away.
     const wordH =
-      qvpWord && view ? Math.max(24, (qvpWord.y1 - qvpWord.y0) * view.scale) : 28;
+      wb && view ? Math.max(24, (wb.y1 - wb.y0) * view.scale) : 28;
     const wordRect =
-      qvpWord && view
+      wb && view
         ? new DOMRect(
-            rect.left + view.offsetX + qvpWord.x0 * view.scale,
+            rect.left + view.offsetX + wb.x0 * view.scale,
             clientY - wordH / 2,
-            Math.max(16, (qvpWord.x1 - qvpWord.x0) * view.scale),
+            Math.max(16, (wb.x1 - wb.x0) * view.scale),
             wordH,
           )
         : anchorRect;
