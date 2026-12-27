@@ -29,34 +29,34 @@ describe("qvp-mushaf (Quran Engine + Quran Tajweed)", () => {
     expect(classifyTajweedRule("unknown-rule")).toBe(-1);
   });
 
-  it("applies ayah code-point spans onto QvpPage wordChars and clears layer cleanly", () => {
+  it("applies ayah code-point spans onto QvpPage wordChars (including QPC form & qalqalah-sughra trim) and clears layer cleanly", () => {
     const style = vi.fn(() => 1);
     const clearLayer = vi.fn();
     const fakePage = {
       words: [
-        { index: 0, surah: 1, ayah: 1, word: 1, text: "بِسْمِ" },
-        { index: 1, surah: 1, ayah: 1, word: 2, text: "اللَّهِ" },
+        { index: 0, surah: 5, ayah: 82, word: 11, text: "أَقْرَبَهُم" },
+        { index: 1, surah: 5, ayah: 82, word: 12, text: "مَّوَدَّةࣰ" },
       ],
       hasLetters: () => true,
-      hasForm: () => false,
-      wordForm: () => "",
+      hasForm: (f: string) => f === "qpc",
+      wordForm: (idx: number) => (idx === 0 ? "أَقۡرَبَهُم" : "مَّوَدَّةࣰ"),
       style,
       clearLayer,
     } as unknown as QvpPage;
 
-    const qalqalahIdx = classifyTajweedRule("qalqalah.1");
+    const qalqalahIdx = classifyTajweedRule("qalqalah-sughra.1");
     applyTajweedToQvpPage(
       fakePage,
       {
-        ruleIds: ["qalqalah.1"],
-        spans: { "1:1": [[0, 2, 0]] },
-        ruleFamily: new Int8Array([qalqalahIdx]),
+        // "قۡر" is indices 2..5 in "أَقۡرَبَهُم"; trimming trailing context letter "ر" should color 2..3 ("قۡ").
+        analyze: () => [{ start: 2, end: 5, ruleId: "qalqalah-sughra.1" }],
       },
       false,
     );
 
     expect(clearLayer).toHaveBeenCalledTimes(1);
     expect(style).toHaveBeenCalledTimes(1);
+    expect(style.mock.calls[0][0]).toEqual(expect.objectContaining({ a: 0, b: 2, c: 3 }));
     expect(style.mock.calls[0][1]).toBe(TAJWEED_FAMILIES[qalqalahIdx].colorLight);
 
     clearTajweedFromQvpPage(fakePage);

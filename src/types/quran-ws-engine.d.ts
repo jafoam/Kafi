@@ -151,7 +151,7 @@ declare module "@quran.ws/engine" {
   export function rgba(color: string | number): number;
 }
 
-declare module "@quran.ws/tajwid-annotations/uthmani-hafs?url" {
-  const url: string;
-  export default url;
+declare module "@quran.ws/tajweed-rules" {
+  const corpus: Record<string, unknown>;
+  export default corpus;
 }

@@ -6,7 +6,6 @@ import {
   type QvpAtlas,
   type QvpPage,
 } from "@quran.ws/engine";
-import tajwidAnnotationsUrl from "@quran.ws/tajwid-annotations/uthmani-hafs?url";
 import type { PlatformAdapter } from "../platform/types";
 
 export const QVP_RELEASE = "v0.6.0";
@@ -23,7 +22,7 @@ export interface TajweedFamily {
   prefixes: string[];
 }
 
-/** Standard Mushaf Tajweed color families mapped from @quran.ws/tajwid-annotations ruleIds. */
+/** Standard Mushaf Tajweed color families mapped from @quran.ws/tajweed ruleIds. */
 export const TAJWEED_FAMILIES: readonly TajweedFamily[] = [
   {
     id: "ghunnah",
@@ -69,12 +68,14 @@ export const TAJWEED_FAMILIES: readonly TajweedFamily[] = [
   },
 ];
 
-interface TajwidDataset {
-  ruleIds: string[];
-  /** Map of `${surah}:${ayah}` -> Array<[startCp, endCp, ruleIndex]> */
-  spans: Record<string, Array<[number, number, number]>>;
-  /** Precomputed family index per ruleIndex (-1 if uncolored). */
-  ruleFamily: Int8Array;
+export interface TajweedSpan {
+  start: number;
+  end: number;
+  ruleId: string;
+}
+
+export interface TajweedAnalyzer {
+  analyze(text: string): TajweedSpan[];
 }
 
 export function padPage3(page: number): string {
@@ -107,43 +108,35 @@ export function classifyTajweedRule(ruleId: string): number {
   return -1;
 }
 
-let tajwidDatasetPromise: Promise<TajwidDataset> | null = null;
+const ARABIC_COMBINING_MARK_RE = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/;
 
-function loadTajwidDataset(
-  fetcher: typeof fetch = globalThis.fetch.bind(globalThis),
-): Promise<TajwidDataset> {
-  if (tajwidDatasetPromise) return tajwidDatasetPromise;
-  tajwidDatasetPromise = (async () => {
-    const res = await fetcher(tajwidAnnotationsUrl);
-    if (!res.ok) throw new Error(`HTTP ${res.status} loading tajwid annotations`);
-    const raw = (await res.json()) as {
-      ruleIds?: string[];
-      spans?: Record<string, Array<[number, number, number]>>;
-    };
-    const ruleIds = Array.isArray(raw.ruleIds) ? raw.ruleIds : [];
-    const ruleFamily = new Int8Array(ruleIds.length);
-    for (let i = 0; i < ruleIds.length; i += 1) {
-      ruleFamily[i] = classifyTajweedRule(ruleIds[i]);
-    }
-    return {
-      ruleIds,
-      spans: raw.spans ?? {},
-      ruleFamily,
-    };
+let tajweedAnalyzerPromise: Promise<TajweedAnalyzer> | null = null;
+
+function loadTajweedAnalyzer(): Promise<TajweedAnalyzer> {
+  if (tajweedAnalyzerPromise) return tajweedAnalyzerPromise;
+  tajweedAnalyzerPromise = (async () => {
+    const [{ Tajweed }, rulesMod] = await Promise.all([
+      import("@quran.ws/tajweed"),
+      import("@quran.ws/tajweed-rules"),
+    ]);
+    const corpus = (rulesMod as { default?: unknown }).default ?? rulesMod;
+    return new Tajweed(corpus as ConstructorParameters<typeof Tajweed>[0]) as TajweedAnalyzer;
   })();
-  tajwidDatasetPromise.catch(() => {
-    tajwidDatasetPromise = null;
+  tajweedAnalyzerPromise.catch(() => {
+    tajweedAnalyzerPromise = null;
   });
-  return tajwidDatasetPromise;
+  return tajweedAnalyzerPromise;
 }
 
 /**
- * Maps ayah-level code-point spans from @quran.ws/tajwid-annotations onto a QvpPage's words
- * using `Sel.wordChars(wordIndex, localFrom, localTo)`.
+ * Analyzes each ayah's actual QVP `qpc` word text with `@quran.ws/tajweed` and paints the
+ * resulting code-point spans onto `QvpPage` via `Sel.wordChars(wordIndex, localFrom, localTo)`.
+ * Running the analyzer directly on the page's own `qpc` strings guarantees exact alignment with
+ * `Sel.wordChars` even on Hizb-marked ayahs (`۞`), mid-ayah waqf marks (`ۖ`/`ۚ`), and split ayahs.
  */
 export function applyTajweedToQvpPage(
   page: QvpPage,
-  dataset: TajwidDataset,
+  analyzer: TajweedAnalyzer,
   isDark: boolean,
 ): void {
   page.clearLayer(TAJWEED_LAYER);
@@ -161,31 +154,48 @@ export function applyTajweedToQvpPage(
     list.push(w.index);
   }
 
-  for (const [ayahKey, wordIndices] of wordsByAyah) {
-    const spans = dataset.spans[ayahKey];
-    if (!spans || spans.length === 0) continue;
+  const useQpc = page.hasForm("qpc");
 
-    // Build code-point offsets for each word in the ayah on this page.
-    // Note: if an ayah starts on an earlier page, we only color ayahs whose first word (word === 1)
-    // starts on this page so offsets remain aligned.
-    if (page.words[wordIndices[0]].word !== 1) continue;
-
+  for (const wordIndices of wordsByAyah.values()) {
     const wordRanges: Array<{ index: number; start: number; end: number }> = [];
+    const wordTexts: string[] = [];
     let cursor = 0;
     for (const idx of wordIndices) {
-      const form = page.hasForm("rasm_uthmani")
-        ? page.wordForm(idx, "rasm_uthmani")
-        : page.words[idx].text;
-      const cpLen = Array.from(form || "").length;
+      const form = useQpc
+        ? page.wordForm(idx, "qpc")
+        : page.hasForm("rasm_uthmani")
+          ? page.wordForm(idx, "rasm_uthmani")
+          : page.words[idx].text;
+      const text = form || "";
+      const cpLen = Array.from(text).length;
+      wordTexts.push(text);
       wordRanges.push({ index: idx, start: cursor, end: cursor + cpLen });
       cursor += cpLen + 1; // +1 for space separator between words
     }
 
-    for (const [spanStart, spanEnd, ruleIdx] of spans) {
-      const famIdx = dataset.ruleFamily[ruleIdx];
-      if (famIdx === undefined || famIdx < 0) continue;
+    const ayahText = wordTexts.join(" ");
+    if (!ayahText) continue;
+    const ayahCps = Array.from(ayahText);
+    const spans = analyzer.analyze(ayahText);
+    if (!spans || spans.length === 0) continue;
+
+    for (const span of spans) {
+      const famIdx = classifyTajweedRule(span.ruleId);
+      if (famIdx < 0) continue;
       const fam = TAJWEED_FAMILIES[famIdx];
       const color = isDark ? fam.colorDark : fam.colorLight;
+
+      const spanStart = span.start;
+      let spanEnd = span.end;
+      // `qalqalah-sughra` matches `[ق ط ب ج د] + sukun + followingLetter`; trim the trailing
+      // context letter so only the qalqalah letter and its sukun are colored red.
+      if (
+        span.ruleId.startsWith("qalqalah-sughra") &&
+        spanEnd - spanStart >= 3 &&
+        !ARABIC_COMBINING_MARK_RE.test(ayahCps[spanEnd - 1] ?? "")
+      ) {
+        spanEnd -= 1;
+      }
 
       for (const wr of wordRanges) {
         if (wr.end <= spanStart) continue;
@@ -321,7 +331,7 @@ export function createQvpMushafLoader(
         fetchCachedBytes(`${p3}.words.json`),
         fetchCachedBytes(`${p3}.qvl`),
       ]);
-      if (!page.hasForm("rasm_uthmani")) {
+      if (!page.hasForm("qpc")) {
         const wordsJson = JSON.parse(textDecoder.decode(wordsBytes)) as Record<string, unknown>;
         page.attachWords(wordsJson);
       }
@@ -353,13 +363,13 @@ export function createQvpMushafLoader(
     }
     if (withTajweed) {
       try {
-        const [, dataset] = await Promise.all([
+        const [, analyzer] = await Promise.all([
           ensureLetters(page),
-          loadTajwidDataset(fetcher),
+          loadTajweedAnalyzer(),
         ]);
         // Do not overwrite a newer state (e.g. user toggled Tajweed off or switched theme while loading).
         if (tajweedReqSeq.get(page) !== seq) return page;
-        applyTajweedToQvpPage(page, dataset, isDark);
+        applyTajweedToQvpPage(page, analyzer, isDark);
         tajweedState.set(page, desiredState);
       } catch (err) {
         console.warn(`[qvp] tajweed load failed for page ${pageNumber}:`, err);
