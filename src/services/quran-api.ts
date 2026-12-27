@@ -69,6 +69,7 @@ const SPA5K_BASE = "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir";
 /** Per-surah Indonesian tafsirs served as static JSON (github.com/fawazahmed0/quran-api via jsDelivr). */
 const FAWAZ_TAFSIRS: Record<string, string> = {
   "id-jalalayn": "ind-jalaladdinalmah",
+  "id-quraish-shihab": "ind-muhammadquraish",
 };
 const FAWAZ_BASE = "https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions";
 const DOWNLOAD_CONCURRENCY = 3;

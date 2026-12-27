@@ -58,7 +58,7 @@ export const SOURCE_GROUPS: SourceGroup[] = [
       },
       {
         name: "Quran API (fawazahmed0)",
-        detail: "Tafsir Jalalayn berbahasa Indonesia.",
+        detail: "Tafsir Jalalayn dan M. Quraish Shihab berbahasa Indonesia.",
         url: "https://github.com/fawazahmed0/quran-api",
       },
     ],
@@ -191,7 +191,7 @@ export const SOURCE_GROUPS_EN: SourceGroup[] = [
       },
       {
         name: "Quran API (fawazahmed0)",
-        detail: "Indonesian Tafsir Jalalayn.",
+        detail: "Indonesian Tafsir Jalalayn and M. Quraish Shihab.",
         url: "https://github.com/fawazahmed0/quran-api",
       },
     ],
