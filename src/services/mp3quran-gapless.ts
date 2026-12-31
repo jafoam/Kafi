@@ -44,7 +44,12 @@ export function isGaplessReciter(reciter: ReciterInfo | undefined): reciter is R
   mp3quranId: number;
   surahAudioUrl: string;
 } {
-  return Boolean(reciter && typeof reciter.mp3quranId === "number" && reciter.surahAudioUrl);
+  return Boolean(
+    reciter &&
+      !reciter.preferPerAyah &&
+      typeof reciter.mp3quranId === "number" &&
+      reciter.surahAudioUrl,
+  );
 }
 
 export function buildSurahAudioUrl(template: string, surah: number): string {
@@ -106,6 +111,19 @@ export function parseGaplessSurahTimings(surah: number, raw: RawSurahEntry): Gap
     .sort((a, b) => a.startMs - b.startMs);
 
   if (sorted.length === 0) return null;
+
+  // Some mp3quran recitations (e.g. Ahmad Al-Nufais id=212) omit Al-Fatihah ayah 1 in ayah_timings.
+  // Synthesize a valid entry so tapping Play on 1:1 plays seamlessly instead of failing with 404.
+  if (surah === 1 && !merged.has(1)) {
+    const first = sorted[0];
+    if (bismillahStartMs !== null && first.startMs > bismillahStartMs) {
+      sorted.unshift({ ayah: 1, startMs: bismillahStartMs, endMs: first.startMs });
+    } else if (first.startMs > 500) {
+      sorted.unshift({ ayah: 1, startMs: 0, endMs: first.startMs });
+    } else {
+      sorted.unshift({ ayah: 1, startMs: 0, endMs: first.startMs });
+    }
+  }
 
   const durationMs =
     typeof raw.word_timings?.duration_ms === "number" && Number.isFinite(raw.word_timings.duration_ms)

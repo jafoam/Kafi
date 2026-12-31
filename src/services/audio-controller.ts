@@ -958,6 +958,14 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
       const curTiming = gapless.timings.byAyah.get(gapless.ayah);
       if (!curTiming) return;
 
+      if (gapless.pendingSeekSec !== null) {
+        if (tMs >= gapless.pendingSeekSec * 1000 - 150) {
+          gapless.pendingSeekSec = null;
+        } else {
+          return;
+        }
+      }
+
       if (gapless.inBismillah) {
         if (tMs >= curTiming.startMs - 20) {
           gapless.inBismillah = false;
@@ -977,7 +985,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
       if (gapless && gapless.pendingSeekSec !== null && typeof deck.currentTime === "number") {
         const targetSec = gapless.pendingSeekSec;
         gapless.pendingSeekSec = null;
-        if (Math.abs(deck.currentTime - targetSec) > 0.35) {
+        if (Math.abs(deck.currentTime - targetSec) > 0.08) {
           try {
             deck.currentTime = targetSec;
           } catch {
@@ -1075,7 +1083,13 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
       }
 
       const activeTimings = reuseSameSurah ? gapless!.timings : payload?.timings ?? null;
-      const targetTiming = activeTimings?.byAyah.get(ayah) ?? null;
+      let targetTiming = activeTimings?.byAyah.get(ayah) ?? null;
+      if (activeTimings && !targetTiming && reciterId.startsWith("mp3quran_") && activeTimings.ordered.length > 0) {
+        // Upstream mp3quran timings occasionally omit an ayah; fall back to the nearest entry instead of 404.
+        targetTiming =
+          activeTimings.ordered.find((entry) => entry.ayah >= ayah) ??
+          activeTimings.ordered[activeTimings.ordered.length - 1];
+      }
       if (activeTimings && targetTiming) {
         // When starting a surah (other than Al-Fatihah / At-Tawbah) and this surah's MP3 has no
         // embedded ayah-0 bismillah, play 1:1 (Al-Fatihah ayah 1) from the SAME reciter first.
@@ -1092,15 +1106,29 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
             deck.muted = false;
             deck.onloadedmetadata = () => {
               try {
-                if (typeof deck.currentTime === "number" && Math.abs(deck.currentTime - bStartSec) > 0.25) {
+                if (typeof deck.currentTime === "number" && Math.abs(deck.currentTime - bStartSec) > 0.08) {
                   deck.currentTime = bStartSec;
                 }
-                if (gapless) gapless.pendingSeekSec = null;
+                if (gapless && typeof deck.currentTime === "number" && Math.abs(deck.currentTime - bStartSec) <= 0.15) {
+                  gapless.pendingSeekSec = null;
+                }
               } catch {
                 // Not seekable yet; onplaying will retry.
               }
             };
             deck.src = fatihah.url;
+            let bSeekApplied = bStartSec <= 0.08;
+            const bReadyState = (deck as { readyState?: number }).readyState;
+            if (typeof deck.currentTime === "number" && (bReadyState === undefined || bReadyState >= 1)) {
+              try {
+                deck.currentTime = bStartSec;
+                if (Math.abs(deck.currentTime - bStartSec) <= 0.15) {
+                  bSeekApplied = true;
+                }
+              } catch {
+                // Will seek in onloadedmetadata / onplaying.
+              }
+            }
             gapless = {
               reciterId,
               surah: 1,
@@ -1110,7 +1138,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
               inBismillah: false,
               bismillahFor: { surah, ayah, stopAfterAyah },
               handlingBoundary: false,
-              pendingSeekSec: bStartSec > 0.25 ? bStartSec : null,
+              pendingSeekSec: !bSeekApplied ? bStartSec : null,
             };
             deck.playbackRate = state.speed;
             bindGapless(seq);
@@ -1164,14 +1192,19 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
         const deck = audio;
         unlocking.delete(deck);
         deck.muted = false;
-        const needSeek = startSec > 0.25;
+        const needSeek = startSec > 0.08;
+        let seekApplied = !needSeek;
         if (!reuseSameSurah && payload) {
           deck.onloadedmetadata = () => {
             try {
-              if (typeof deck.currentTime === "number" && Math.abs(deck.currentTime - startSec) > 0.25) {
+              if (typeof deck.currentTime === "number" && Math.abs(deck.currentTime - startSec) > 0.08) {
                 deck.currentTime = startSec;
               }
-              if (gapless) gapless.pendingSeekSec = null;
+              // Only clear pendingSeekSec if the seek actually landed; mobile browsers may ignore
+              // currentTime writes in loadedmetadata when seekable ranges are not ready yet.
+              if (gapless && typeof deck.currentTime === "number" && Math.abs(deck.currentTime - startSec) <= 0.15) {
+                gapless.pendingSeekSec = null;
+              }
             } catch {
               // Not seekable yet; onplaying will retry.
             }
@@ -1183,6 +1216,9 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
           if (typeof deck.currentTime === "number" && (readyState === undefined || readyState >= 1)) {
             try {
               deck.currentTime = startSec;
+              if (Math.abs(deck.currentTime - startSec) <= 0.15) {
+                seekApplied = true;
+              }
             } catch {
               // Will seek in onloadedmetadata / onplaying once metadata arrives.
             }
@@ -1192,6 +1228,9 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
           try {
             if (typeof deck.currentTime === "number") {
               deck.currentTime = startSec;
+              if (Math.abs(deck.currentTime - startSec) <= 0.15) {
+                seekApplied = true;
+              }
             }
           } catch {
             // Will seek in onplaying.
@@ -1203,10 +1242,10 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
           surah,
           timings: activeTimings,
           fromCache: reuseSameSurah ? gapless!.fromCache : payload!.fromCache,
-          ayah,
+          ayah: targetTiming.ayah,
           inBismillah: playBismillah,
           handlingBoundary: false,
-          pendingSeekSec: !reuseSameSurah && needSeek ? startSec : null,
+          pendingSeekSec: !reuseSameSurah && !seekApplied ? startSec : null,
         };
         deck.playbackRate = state.speed;
         bindGapless(seq);

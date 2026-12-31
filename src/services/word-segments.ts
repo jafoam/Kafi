@@ -4,6 +4,7 @@ import type { PlatformAdapter } from "../platform/types";
 import {
   buildTimingsUrl,
   gaplessTimingsCacheKey,
+  isGaplessReciter,
   parseGaplessRecitationTimings,
 } from "./mp3quran-gapless";
 
@@ -24,7 +25,7 @@ export const RECITER_SEGMENT_IDS: Record<string, number> = {
 
 const MP3QURAN_ID_BY_RECITER = new Map<string, number>();
 for (const r of (catalogJson as unknown as Catalog).reciters) {
-  if (typeof r.mp3quranId === "number") {
+  if (isGaplessReciter(r)) {
     MP3QURAN_ID_BY_RECITER.set(r.id, r.mp3quranId);
   }
 }

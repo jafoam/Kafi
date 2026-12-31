@@ -53,6 +53,8 @@ export interface ReciterInfo {
   mp3quranId?: number;
   /** URL template with `{surah:03d}` for surah-level gapless MP3 playback. */
   surahAudioUrl?: string;
+  /** When true, prefer per-ayah EveryAyah MP3 + Quran.com word segments over VBR/drifting surah MP3s. */
+  preferPerAyah?: boolean;
 }
 
 export interface ResourceInfo {

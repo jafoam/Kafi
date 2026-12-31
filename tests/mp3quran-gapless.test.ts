@@ -266,4 +266,82 @@ describe("mp3quran gapless reciters & timings", () => {
 
     service.dispose();
   });
+
+  it("uses per-ayah playback for VBR/large-ID3 core reciters via preferPerAyah", async () => {
+    const { isGaplessReciter } = await import("../src/services/mp3quran-gapless");
+    for (const id of [
+      "Abdul_Basit_Murattal_192kbps",
+      "MaherAlMuaiqly128kbps",
+      "Ghamadi_40kbps",
+      "Husary_128kbps",
+    ]) {
+      const rec = catalog.reciters.find((r) => r.id === id);
+      expect(rec).toBeDefined();
+      expect(isGaplessReciter(rec)).toBe(false);
+    }
+    const alafasy = catalog.reciters.find((r) => r.id === "Alafasy_128kbps");
+    expect(isGaplessReciter(alafasy)).toBe(true);
+  });
+
+  it("synthesizes missing Al-Fatihah ayah 1 timing (e.g. Ahmad Al-Nufais id=212)", () => {
+    const parsed = parseGaplessSurahTimings(1, {
+      ayah_timings: {
+        ayahs: [
+          [2, 201, 5426],
+          [3, 5426, 9866],
+        ],
+      },
+      word_timings: { duration_ms: 48300 },
+    });
+    expect(parsed).not.toBeNull();
+    expect(parsed!.byAyah.get(1)).toEqual({ ayah: 1, startMs: 0, endMs: 201 });
+    expect(parsed!.byAyah.get(2)).toEqual({ ayah: 2, startMs: 201, endMs: 5426 });
+  });
+
+  it("retries pending seek in onplaying when loadedmetadata silently ignores currentTime", async () => {
+    let allowSeek = false;
+    let timeVal = 0;
+    const deck = {
+      ...createFakeDeck(),
+      readyState: 0,
+      get currentTime() {
+        return timeVal;
+      },
+      set currentTime(v: number) {
+        if (allowSeek) timeVal = v;
+      },
+    };
+    const surah2 = parseGaplessSurahTimings(2, {
+      ayah_timings: {
+        ayahs: [
+          [1, 8000, 19000],
+          [2, 19000, 26000],
+        ],
+      },
+      word_timings: { duration_ms: 30000 },
+    })!;
+
+    const controller = createAudioController({
+      surahs: SURAHS,
+      reciterId: "mp3quran_212",
+      getAudioBlobUrl: vi.fn(),
+      getGaplessSurah: async () => ({
+        url: "https://cdn.mp3quran.net/audio/ahmad-nufais/r1/002.mp3",
+        fromCache: false,
+        timings: surah2,
+      }),
+      createElement: () => deck,
+    });
+
+    await controller.playAyah(2, 2);
+    // Simulate loadedmetadata while seekable is still empty (currentTime write silently ignored)
+    deck.onloadedmetadata?.();
+    expect(deck.currentTime).toBe(0);
+
+    // Stream becomes seekable when playing fires -> pendingSeekSec must still retry and land at 19s
+    allowSeek = true;
+    deck.onplaying?.();
+    expect(deck.currentTime).toBe(19);
+    controller.dispose();
+  });
 });
