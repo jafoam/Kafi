@@ -4801,6 +4801,39 @@ textarea:focus-visible {
   white-space: nowrap;
 }
 
+.reciter-menu__sync {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.45;
+  flex-shrink: 0;
+}
+
+.reciter-menu__sync--exact {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+}
+
+.reciter-menu__sync--vbr {
+  background: rgba(217, 119, 6, 0.14);
+  color: #d97706;
+}
+
+[data-theme="dark"] .reciter-menu__sync--vbr,
+[data-theme="black"] .reciter-menu__sync--vbr {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fbbf24;
+}
+
+.dl-panel__reciter-opt-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .reciter-menu__check {
   flex-shrink: 0;
   color: var(--accent);

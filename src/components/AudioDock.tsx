@@ -362,12 +362,31 @@ export function AudioDock({
                       >
                         <span className="reciter-menu__names">
                           <span className="reciter-menu__latin">{r.name}</span>
-                          {(r.arabicName || r.style) && (
-                            <span className="reciter-menu__meta">
-                              {r.arabicName ? <span dir="rtl">{r.arabicName}</span> : null}
-                              {r.style ? <span>{r.style}</span> : null}
-                            </span>
-                          )}
+                          <span className="reciter-menu__meta">
+                            {r.arabicName ? <span dir="rtl">{r.arabicName}</span> : null}
+                            {r.style ? <span>{r.style}</span> : null}
+                            {r.vbrSeekDrift ? (
+                              <span
+                                className="reciter-menu__sync reciter-menu__sync--vbr"
+                                title={tr(
+                                  "Audio VBR — paling sinkron diputar dari awal surat; mulai dari tengah surat panjang bisa sedikit bergeser",
+                                  "VBR audio — most accurate from the start of a surah; seeking mid-surah may drift slightly",
+                                )}
+                              >
+                                VBR
+                              </span>
+                            ) : (
+                              <span
+                                className="reciter-menu__sync reciter-menu__sync--exact"
+                                title={tr(
+                                  "Sync presisi — akurat untuk muraja'ah mulai dari ayat mana saja",
+                                  "Exact sync — accurate when starting from any ayah",
+                                )}
+                              >
+                                {tr("Sync presisi", "Exact sync")}
+                              </span>
+                            )}
+                          </span>
                         </span>
                         {active && (
                           <svg

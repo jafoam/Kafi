@@ -55,6 +55,8 @@ export interface ReciterInfo {
   surahAudioUrl?: string;
   /** When true, prefer per-ayah EveryAyah MP3 + Quran.com word segments over VBR/drifting surah MP3s. */
   preferPerAyah?: boolean;
+  /** True when the upstream surah MP3 is VBR / has a huge ID3 tag that can drift when seeking mid-surah. */
+  vbrSeekDrift?: boolean;
 }
 
 export interface ResourceInfo {

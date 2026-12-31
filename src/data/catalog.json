@@ -1187,7 +1187,8 @@
       "style": "Murattal",
       "subfolder": "mp3quran_302",
       "mp3quranId": 302,
-      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulrahman-badr/r1/{surah:03d}.mp3"
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulrahman-badr/r1/{surah:03d}.mp3",
+      "vbrSeekDrift": true
     },
     {
       "id": "mp3quran_233",
@@ -1259,7 +1260,8 @@
       "style": "Murattal",
       "subfolder": "mp3quran_267",
       "mp3quranId": 267,
-      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulkareem-hazmi/r1/{surah:03d}.mp3"
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulkareem-hazmi/r1/{surah:03d}.mp3",
+      "vbrSeekDrift": true
     },
     {
       "id": "mp3quran_235",
@@ -1277,7 +1279,8 @@
       "style": "Murattal",
       "subfolder": "mp3quran_60",
       "mp3quranId": 60,
-      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdullah-juhani/r1/{surah:03d}.mp3"
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdullah-juhani/r1/{surah:03d}.mp3",
+      "vbrSeekDrift": true
     },
     {
       "id": "mp3quran_169",
@@ -1421,7 +1424,8 @@
       "style": "Murattal",
       "subfolder": "mp3quran_253",
       "mp3quranId": 253,
-      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulrahman-shahat/r1/{surah:03d}.mp3"
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulrahman-shahat/r1/{surah:03d}.mp3",
+      "vbrSeekDrift": true
     },
     {
       "id": "mp3quran_211",
@@ -1493,7 +1497,8 @@
       "style": "Murattal",
       "subfolder": "mp3quran_212",
       "mp3quranId": 212,
-      "surahAudioUrl": "https://cdn.mp3quran.net/audio/ahmad-nufais/r1/{surah:03d}.mp3"
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/ahmad-nufais/r1/{surah:03d}.mp3",
+      "vbrSeekDrift": true
     },
     {
       "id": "mp3quran_5",
@@ -1556,7 +1561,8 @@
       "style": "Murattal",
       "subfolder": "mp3quran_8",
       "mp3quranId": 8,
-      "surahAudioUrl": "https://cdn.mp3quran.net/audio/ahmad-saber/r1/{surah:03d}.mp3"
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/ahmad-saber/r1/{surah:03d}.mp3",
+      "vbrSeekDrift": true
     },
     {
       "id": "mp3quran_209",
@@ -1709,7 +1715,8 @@
       "style": "Murattal",
       "subfolder": "mp3quran_244",
       "mp3quranId": 244,
-      "surahAudioUrl": "https://cdn.mp3quran.net/audio/fouad-khamiri/r1/{surah:03d}.mp3"
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/fouad-khamiri/r1/{surah:03d}.mp3",
+      "vbrSeekDrift": true
     },
     {
       "id": "mp3quran_224",
@@ -1844,7 +1851,8 @@
       "style": "Murattal",
       "subfolder": "mp3quran_297",
       "mp3quranId": 297,
-      "surahAudioUrl": "https://cdn.mp3quran.net/audio/junaid-abdullah/r1/{surah:03d}.mp3"
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/junaid-abdullah/r1/{surah:03d}.mp3",
+      "vbrSeekDrift": true
     },
     {
       "id": "mp3quran_21",
@@ -1880,7 +1888,8 @@
       "style": "Murattal",
       "subfolder": "mp3quran_138",
       "mp3quranId": 138,
-      "surahAudioUrl": "https://cdn.mp3quran.net/audio/khalid-mohanna/r1/{surah:03d}.mp3"
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/khalid-mohanna/r1/{surah:03d}.mp3",
+      "vbrSeekDrift": true
     },
     {
       "id": "mp3quran_298",
@@ -1889,7 +1898,8 @@
       "style": "Murattal",
       "subfolder": "mp3quran_298",
       "mp3quranId": 298,
-      "surahAudioUrl": "https://cdn.mp3quran.net/audio/khalid-ziyadi/r1/{surah:03d}.mp3"
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/khalid-ziyadi/r1/{surah:03d}.mp3",
+      "vbrSeekDrift": true
     },
     {
       "id": "mp3quran_246",
@@ -2116,7 +2126,8 @@
       "style": "Murattal",
       "subfolder": "mp3quran_103",
       "mp3quranId": 103,
-      "surahAudioUrl": "https://cdn.mp3quran.net/audio/muhammad-muhaisni/r1/{surah:03d}.mp3"
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/muhammad-muhaisni/r1/{surah:03d}.mp3",
+      "vbrSeekDrift": true
     },
     {
       "id": "mp3quran_306",
@@ -2197,7 +2208,8 @@
       "style": "Murattal",
       "subfolder": "mp3quran_295",
       "mp3quranId": 295,
-      "surahAudioUrl": "https://cdn.mp3quran.net/audio/muhammad-faqih/r1/{surah:03d}.mp3"
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/muhammad-faqih/r1/{surah:03d}.mp3",
+      "vbrSeekDrift": true
     },
     {
       "id": "mp3quran_291",
@@ -2549,7 +2561,8 @@
       "style": "Featured",
       "subfolder": "mp3quran_293",
       "mp3quranId": 293,
-      "surahAudioUrl": "https://cdn.mp3quran.net/audio/yousef-aidarous/r1/{surah:03d}.mp3"
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/yousef-aidarous/r1/{surah:03d}.mp3",
+      "vbrSeekDrift": true
     },
     {
       "id": "mp3quran_32",

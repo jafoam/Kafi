@@ -754,7 +754,28 @@ export function AudioDownloadsPanel({
                                     <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
                                   </svg>
                                 )}
-                                {r.name}
+                                <span className="dl-panel__reciter-opt-label">{r.name}</span>
+                                {r.vbrSeekDrift ? (
+                                  <span
+                                    className="reciter-menu__sync reciter-menu__sync--vbr"
+                                    title={tr(
+                                      "Audio VBR — paling sinkron diputar dari awal surat; mulai dari tengah surat panjang bisa sedikit bergeser",
+                                      "VBR audio — most accurate from the start of a surah; seeking mid-surah may drift slightly",
+                                    )}
+                                  >
+                                    VBR
+                                  </span>
+                                ) : (
+                                  <span
+                                    className="reciter-menu__sync reciter-menu__sync--exact"
+                                    title={tr(
+                                      "Sync presisi — akurat untuk muraja'ah mulai dari ayat mana saja",
+                                      "Exact sync — accurate when starting from any ayah",
+                                    )}
+                                  >
+                                    {tr("Sync presisi", "Exact sync")}
+                                  </span>
+                                )}
                               </span>
                               {isSel && (
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
